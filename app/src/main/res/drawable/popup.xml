@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Spinner·자동완성 펼침 목록 배경 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/surface" />
+    <corners android:radius="@dimen/window_corner" />
+    <stroke android:width="1dp" android:color="@color/divider" />
+</shape>

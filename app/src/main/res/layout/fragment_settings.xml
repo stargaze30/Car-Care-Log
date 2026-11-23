@@ -37,12 +37,6 @@
             <Button android:id="@+id/importJson" style="@style/Button.Secondary" android:text="JSON 백업 가져오기" />
         </LinearLayout>
 
-        <LinearLayout style="@style/Card">
-            <TextView style="@style/Text.CardTitle" android:text="로그인 없이, 기기에 저장" />
-            <TextView style="@style/Text.Body" android:text="지도와 주소 검색을 사용하지 않습니다. 장소명·주소는 직접 입력할 수 있고 비워도 저장됩니다." />
-            <TextView style="@style/Text.Caption" android:text="Java / XML · Room 로컬 데이터베이스" />
-        </LinearLayout>
-
         <Button
             android:id="@+id/deleteVehicle"
             style="@style/Widget.Material3.Button.OutlinedButton"

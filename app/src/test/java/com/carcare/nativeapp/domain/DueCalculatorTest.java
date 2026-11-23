@@ -63,6 +63,34 @@ public class DueCalculatorTest {
     }
 
     @Test
+    public void bothBases_reportSeparately_andLeadingIsTheOneFurtherAlong() {
+        Rule oil = rule(MaintenanceItems.ENGINE_OIL, 10000d, 6);
+        Entry service = TestData.maintenance("2026-08-01", 10000, "엔진오일", 0);
+
+        // 3개월 중 6개월(약 50%) 지났지만 거리는 8,000/10,000km(80%) → 거리 기준이 먼저
+        DueCalculator.Due due = single(Arrays.asList(service,
+                TestData.entry(RecordType.ODOMETER, "2026-10-20", 18000)), oil);
+        assertEquals(2000, due.remainingKm, 0.001);
+        assertEquals(LocalDate.of(2027, 2, 1), due.dueDate);
+        assertEquals(92, (long) due.daysRemaining); // 2026-11-01 → 2027-02-01
+        assertEquals(DueCalculator.Basis.DISTANCE, due.leadingBasis());
+
+        // 거리를 거의 안 탔으면 기간 기준이 먼저
+        DueCalculator.Due timeFirst = single(Arrays.asList(service,
+                TestData.entry(RecordType.ODOMETER, "2026-10-20", 11000)), oil);
+        assertEquals(DueCalculator.Basis.TIME, timeFirst.leadingBasis());
+
+        // 방금 정비해서 둘 다 0%면 비교하지 않음
+        DueCalculator.Due justServiced = single(Collections.singletonList(
+                TestData.maintenance("2026-11-01", 10000, "엔진오일", 0)), oil);
+        assertNull(justServiced.leadingBasis());
+
+        // 기준이 하나뿐이면 비교하지 않음
+        DueCalculator.Due distanceOnly = single(Collections.singletonList(service), rule(MaintenanceItems.ENGINE_OIL, 10000d, null));
+        assertNull(distanceOnly.leadingBasis());
+    }
+
+    @Test
     public void sortsMostUrgentFirst_andSkipsDisabledRules() {
         Rule unknown = rule("배터리", null, 48);
         Rule overdue = rule("와이퍼", null, 12);

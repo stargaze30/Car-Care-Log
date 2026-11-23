@@ -16,7 +16,7 @@
         android:id="@+id/vehicleModel"
         style="@style/Field"
         android:contentDescription="차종"
-        android:hint="예: 아반떼, 3시리즈 · 목록에 없으면 직접 입력"
+        android:hint="예: 그랜저, M340i"
         android:inputType="textCapWords"
         android:maxLength="120" />
 

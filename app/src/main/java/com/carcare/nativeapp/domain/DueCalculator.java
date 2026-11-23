@@ -38,11 +38,30 @@ public final class DueCalculator {
         public Double remainingKm;
         /** 기간 기준 다음 교체 예정일. 기간 주기가 없으면 null. */
         public LocalDate dueDate;
-        /** 0~100 */
+        /** 기간 기준 예정일까지 남은 날. 음수면 지남. 기간 주기가 없으면 null. */
+        public Long daysRemaining;
+        /** 거리 기준 진행률(%). 거리 주기가 없으면 null. */
+        public Double distancePercent;
+        /** 기간 기준 진행률(%). 기간 주기가 없으면 null. */
+        public Double timePercent;
+        /** 0~100. 거리·기간 중 더 많이 진행된 쪽. */
         public double progress;
         /** 이 항목의 마지막 정비 기록. 없으면 null. */
         public Entry lastService;
+
+        /**
+         * 거리·기간 기준이 둘 다 있을 때, 진행률이 더 높아 먼저 다가오는 쪽.
+         * 하나뿐이거나, 기록이 없거나, 차이가 1%p 미만(예: 방금 정비함)이면 null.
+         */
+        public Basis leadingBasis() {
+            if (distancePercent == null || timePercent == null) return null;
+            if (Math.abs(distancePercent - timePercent) < 1) return null;
+            return distancePercent > timePercent ? Basis.DISTANCE : Basis.TIME;
+        }
     }
+
+    /** 교체 시기를 정하는 기준. */
+    public enum Basis { DISTANCE, TIME }
 
     /** 사용 중인 규칙만 계산해 급한 순서로 돌려줍니다. */
     public static List<Due> calculate(Vehicle vehicle, List<Entry> entries, List<Rule> rules, LocalDate today) {
@@ -73,12 +92,15 @@ public final class DueCalculator {
         if (rule.intervalKm != null) {
             due.remainingKm = last.odometer + rule.intervalKm - odometer;
             distancePercent = (odometer - last.odometer) / rule.intervalKm * 100;
+            due.distancePercent = distancePercent;
         }
         if (rule.intervalMonths != null) {
             LocalDate start = LocalDate.parse(last.date);
             due.dueDate = start.plusMonths(rule.intervalMonths);
+            due.daysRemaining = ChronoUnit.DAYS.between(today, due.dueDate);
             long totalDays = Math.max(1, ChronoUnit.DAYS.between(start, due.dueDate));
             timePercent = 100.0 * ChronoUnit.DAYS.between(start, today) / totalDays;
+            due.timePercent = timePercent;
         }
 
         due.progress = Math.max(0, Math.min(100, Math.max(distancePercent, timePercent)));

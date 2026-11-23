@@ -2,6 +2,7 @@ package com.carcare.nativeapp.ui.editor;
 
 import android.content.Context;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.FragmentActivity;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.domain.RecordType;
@@ -14,7 +15,7 @@ public final class Pickers {
 
     /** "새로운 기록" → 기록 종류 고르기. */
     public static void chooseRecordType(Context context, Consumer<RecordType> onChosen) {
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle("새로운 기록")
                 .setItems(RecordType.labels(), (dialog, index) -> onChosen.accept(RecordType.values()[index]))
                 .show();
@@ -29,7 +30,7 @@ public final class Pickers {
         for (int i = 0; i < count; i++) names[i] = g.vehicles.get(i).name;
         names[count] = "+ 새 차량 추가";
 
-        new AlertDialog.Builder(activity)
+        new MaterialAlertDialogBuilder(activity)
                 .setTitle("차량 선택")
                 .setItems(names, (dialog, index) -> {
                     if (index == count) VehicleEditorDialog.open(activity.getSupportFragmentManager(), null);

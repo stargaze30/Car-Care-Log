@@ -8,13 +8,28 @@
         <item name="colorSecondaryContainer">@color/accent_container</item>
         <item name="colorOnSecondaryContainer">@color/ink</item>
         <item name="colorSurface">@color/surface</item>
+        <!-- 대화상자·달력 배경이 보라빛으로 물들지 않게 모두 같은 흰색(다크: 진회색)으로 -->
+        <item name="colorSurfaceContainerLowest">@color/surface</item>
+        <item name="colorSurfaceContainerLow">@color/surface</item>
         <item name="colorSurfaceContainer">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorSurfaceContainerHighest">@color/surface</item>
+        <!-- 떠 있는 창에 파란 기운이 덧씌워지는 효과 끄기 -->
+        <item name="elevationOverlayEnabled">false</item>
+        <!-- 대화상자·달력 등 "창"의 모서리. 값은 values/dimens.xml의 window_corner -->
+        <item name="shapeAppearanceCornerExtraLarge">@style/Shape.Window</item>
+        <item name="shapeAppearanceCornerLarge">@style/Shape.Window</item>
         <item name="colorOnSurface">@color/ink</item>
         <item name="colorOnSurfaceVariant">@color/muted</item>
         <item name="android:colorBackground">@color/background</item>
         <item name="android:windowBackground">@color/background</item>
         <item name="android:textColorPrimary">@color/ink</item>
         <item name="android:textColorSecondary">@color/muted</item>
+    </style>
+
+    <style name="Shape.Window" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/window_corner</item>
     </style>
 
     <!-- ===== 글자 ===== -->
@@ -91,6 +106,8 @@
         <item name="android:singleLine">true</item>
         <item name="android:textColor">@color/ink</item>
         <item name="android:textColorHint">@color/muted</item>
+        <!-- Spinner·자동완성의 펼침 목록 모양 -->
+        <item name="android:popupBackground">@drawable/popup</item>
     </style>
     <style name="Label">
         <item name="android:layout_width">match_parent</item>

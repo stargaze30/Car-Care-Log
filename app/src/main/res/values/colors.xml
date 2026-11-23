@@ -8,4 +8,5 @@
     <color name="on_accent">#FFFFFF</color>
     <color name="accent_container">#DCE7FF</color>
     <color name="error">#DC2626</color>
+    <color name="divider">#E2E8F0</color>
 </resources>

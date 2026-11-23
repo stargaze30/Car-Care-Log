@@ -11,6 +11,7 @@ import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -73,7 +74,7 @@ public final class Ui {
     }
 
     public static void confirm(Context context, String title, String message, String positive, Runnable onConfirm) {
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle(title)
                 .setMessage(message)
                 .setNegativeButton("취소", null)
@@ -82,7 +83,7 @@ public final class Ui {
     }
 
     public static void showError(Context context, String message) {
-        new AlertDialog.Builder(context)
+        new MaterialAlertDialogBuilder(context)
                 .setTitle("저장 내용을 확인해 주세요")
                 .setMessage(message)
                 .setPositiveButton("확인", null)

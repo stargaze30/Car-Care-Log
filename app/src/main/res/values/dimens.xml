@@ -1,0 +1,6 @@
+<resources>
+    <!-- 대화상자·달력·펼침 목록 같은 "창"의 모서리 둥글기 -->
+    <dimen name="window_corner">8dp</dimen>
+    <!-- 화면 안 카드의 모서리 둥글기 -->
+    <dimen name="card_corner">16dp</dimen>
+</resources>

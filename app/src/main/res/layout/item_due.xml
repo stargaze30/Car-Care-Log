@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 소모품 교체 시기 카드 (홈, 관리 탭). 코드: ui/common/DueCards.java -->
+<!--
+    소모품 교체 시기 카드 (홈, 관리 탭). 코드: ui/common/DueCards.java
+    주행거리 기준과 기간 기준을 따로 보여주고, 먼저 다가오는 쪽을 status에 표시합니다.
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
     <TextView android:id="@+id/item" style="@style/Text.CardTitle" />
+    <!-- 예: "교체 임박 · 주행거리 기준이 먼저" -->
     <TextView android:id="@+id/status" style="@style/Text.Body" />
-    <TextView android:id="@+id/remaining" style="@style/Text.Caption" />
-    <TextView android:id="@+id/dueDate" style="@style/Text.Caption" />
+    <!-- 예: "주행거리  3,200 km 남음 · 8,000 km마다" -->
+    <TextView android:id="@+id/distanceLine" style="@style/Text.Caption" />
+    <!-- 예: "기간  2027-05-01까지 158일 남음 · 6개월마다" -->
+    <TextView android:id="@+id/timeLine" style="@style/Text.Caption" />
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progress"
         android:layout_width="match_parent"
