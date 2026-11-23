@@ -1,0 +1,65 @@
+package com.carcare.nativeapp.data.backup;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import com.carcare.nativeapp.data.entity.Entry;
+import com.carcare.nativeapp.domain.MaintenanceItems;
+import com.carcare.nativeapp.domain.RecordType;
+import java.util.Collections;
+import org.json.JSONException;
+import org.junit.Test;
+
+/** JSON 읽기만 검사합니다. DB 반영(apply)은 기기 테스트 RepositoryTest에서 확인합니다. */
+public class BackupCodecTest {
+
+    @Test
+    public void webBackup_withoutAddress_becomesNewVehicle() throws JSONException {
+        String legacy = "{\"version\":1,\"settings\":{\"vehicleName\":\"Legacy\",\"vehicleModel\":\"\",\"currentOdometer\":0},"
+                + "\"fuelRecords\":[],\"maintenanceRecords\":[],\"notes\":[],"
+                + "\"driveMemos\":[{\"id\":\"memo\",\"date\":\"2026-10-22\",\"content\":\"장소 생략\"}]}";
+        BackupCodec.ImportPlan plan = BackupCodec.parse(legacy);
+
+        assertFalse(plan.replacesAllVehicles);
+        BackupCodec.VehicleData data = plan.vehicles.get(0);
+        assertEquals("Legacy", data.vehicle.name);
+        assertEquals(1, data.entries.size());
+        assertTrue(data.entries.get(0).address.isEmpty());
+        assertEquals(16, data.rules.size()); // 교체 주기가 없으면 기본값
+    }
+
+    @Test
+    public void engineOilAndFilterOnSameVisit_areMergedIntoOne() throws JSONException {
+        String json = "{\"version\":1,\"settings\":{\"vehicleName\":\"A\",\"currentOdometer\":0},"
+                + "\"fuelRecords\":[],\"notes\":[],\"maintenanceRecords\":["
+                + "{\"id\":\"m1\",\"date\":\"2026-01-01\",\"odometer\":5000,\"item\":\"엔진오일\",\"cost\":100000},"
+                + "{\"id\":\"m2\",\"date\":\"2026-01-01\",\"odometer\":5000,\"item\":\"오일필터\",\"cost\":20000}]}";
+        BackupCodec.VehicleData data = BackupCodec.parse(json).vehicles.get(0);
+
+        assertEquals(1, data.entries.size());
+        Entry merged = data.entries.get(0);
+        assertEquals(MaintenanceItems.ENGINE_OIL, merged.item);
+        assertEquals(120000, merged.cost);
+        assertTrue(merged.extraJson.contains("mergedRecordIds"));
+        assertEquals(5000, data.vehicle.odometer, 0);
+    }
+
+    @Test
+    public void invalidBackups_areRejected() {
+        assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":2,\"vehicles\":[]}"));
+        assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":3,\"vehicles\":[]}"));
+        assertThrows(JSONException.class, () -> BackupCodec.parse("not json"));
+    }
+
+    @Test
+    public void csv_escapesFormulasAndQuotes() {
+        Entry e = new Entry();
+        e.type = RecordType.DRIVE_MEMO.key;
+        e.date = "2026-10-22";
+        e.text = "=SUM(A1) \"인용\"";
+        String csv = BackupCodec.csv(Collections.singletonList(e));
+        assertTrue(csv.contains("\"'=SUM(A1) \"\"인용\"\"\""));
+    }
+}

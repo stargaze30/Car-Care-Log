@@ -1,0 +1,153 @@
+package com.carcare.nativeapp;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.carcare.nativeapp.data.CarDatabase;
+import com.carcare.nativeapp.data.CarRepository;
+import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.data.backup.BackupCodec;
+import com.carcare.nativeapp.data.entity.Entry;
+import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.domain.RecordType;
+import java.util.List;
+import org.json.JSONException;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+/** 실제 Room(메모리 DB)으로 저장 규칙을 검사합니다. 기기의 실제 기록은 건드리지 않습니다. */
+@RunWith(AndroidJUnit4.class)
+public class RepositoryTest {
+    private CarDatabase db;
+    private CarRepository repo;
+
+    @Before
+    public void setUp() {
+        Context context = ApplicationProvider.getApplicationContext();
+        db = CarDatabase.inMemory(context);
+        repo = new CarRepository(db);
+        repo.initialize();
+    }
+
+    @After
+    public void tearDown() {
+        db.close();
+    }
+
+    private Entry entry(RecordType type) {
+        Entry e = new Entry();
+        e.id = Ids.newId();
+        e.vehicleId = repo.snapshot().vehicle.id;
+        e.type = type.key;
+        e.date = "2026-10-22";
+        if (type.tracksOdometer()) e.odometer = 20000;
+        if (type == RecordType.FUEL) e.liters = 40;
+        if (type.hasCost()) e.cost = 80000;
+        if (type.hasItem()) e.item = "브레이스";
+        if (type.requiresText()) e.text = "주소 없는 기록";
+        return e;
+    }
+
+    @Test
+    public void firstRun_createsDefaultVehicleAndRules() {
+        GarageSnapshot g = repo.snapshot();
+        assertEquals(1, g.vehicles.size());
+        assertEquals(16, g.rules.size());
+        repo.initialize(); // 두 번 불러도 중복 생성 안 함
+        assertEquals(1, repo.snapshot().vehicles.size());
+    }
+
+    @Test
+    public void locationFields_canBeBlank_filled_thenCleared() {
+        for (RecordType type : new RecordType[]{RecordType.FUEL, RecordType.MAINTENANCE, RecordType.TUNING, RecordType.DRIVE_MEMO}) {
+            Entry e = entry(type);
+            repo.saveEntry(e);
+            Entry saved = repo.snapshot().findEntry(e.id);
+            assertTrue(type + " blank", saved.place.isEmpty() && saved.address.isEmpty());
+
+            saved.place = "직접 입력 장소";
+            saved.address = "서울시 테스트로 1";
+            repo.saveEntry(saved);
+            assertEquals("서울시 테스트로 1", repo.snapshot().findEntry(e.id).address);
+
+            saved.place = "   ";
+            saved.address = "   ";
+            repo.saveEntry(saved);
+            Entry cleared = repo.snapshot().findEntry(e.id);
+            assertTrue(type + " cleared", cleared.place.isEmpty() && cleared.address.isEmpty());
+        }
+    }
+
+    @Test
+    public void savingRecord_raisesVehicleOdometer_butMemoDoesNot() {
+        Entry memo = entry(RecordType.DRIVE_MEMO);
+        memo.odometer = 999999;
+        repo.saveEntry(memo);
+        assertEquals(18420, repo.snapshot().vehicle.odometer, 0);
+
+        repo.saveEntry(entry(RecordType.FUEL));
+        assertEquals(20000, repo.snapshot().vehicle.odometer, 0);
+    }
+
+    @Test
+    public void invalidRecord_isNotSaved() {
+        Entry fuel = entry(RecordType.FUEL);
+        fuel.liters = 0;
+        assertThrows(IllegalArgumentException.class, () -> repo.saveEntry(fuel));
+        assertTrue(repo.snapshot().entries.isEmpty());
+    }
+
+    @Test
+    public void lastVehicle_cannotBeRemoved_andRemovingSelectedSwitches() {
+        String first = repo.snapshot().vehicle.id;
+        assertThrows(IllegalArgumentException.class, () -> repo.removeVehicle(first));
+
+        Vehicle second = new Vehicle();
+        second.id = Ids.newId();
+        second.name = "두 번째";
+        repo.saveVehicle(second, true);
+        assertEquals(second.id, repo.snapshot().vehicle.id);
+
+        repo.removeVehicle(second.id);
+        assertEquals(first, repo.snapshot().vehicle.id);
+    }
+
+    @Test
+    public void wholeJsonBackup_roundTrips() throws JSONException {
+        for (RecordType type : RecordType.values()) repo.saveEntry(entry(type));
+        String exported = BackupCodec.exportJson(repo);
+        List<Entry> before = repo.snapshot().entries;
+
+        BackupCodec.apply(repo, BackupCodec.parse(exported));
+        GarageSnapshot after = repo.snapshot();
+        assertEquals(before.size(), after.entries.size());
+        for (Entry e : before) {
+            Entry restored = after.findEntry(e.id);
+            assertNotNull(restored);
+            assertEquals(e.text, restored.text);
+            assertEquals(e.cost, restored.cost);
+        }
+    }
+
+    @Test
+    public void webBackup_isAddedAsNewVehicle() throws JSONException {
+        String legacy = "{\"version\":1,\"settings\":{\"vehicleName\":\"Legacy\",\"currentOdometer\":0},"
+                + "\"fuelRecords\":[],\"maintenanceRecords\":[],\"notes\":[],"
+                + "\"driveMemos\":[{\"id\":\"memo\",\"date\":\"2026-10-22\",\"content\":\"장소 생략\"}]}";
+        BackupCodec.ImportPlan plan = BackupCodec.parse(legacy);
+        BackupCodec.apply(repo, plan);
+
+        GarageSnapshot g = repo.snapshot();
+        assertEquals(2, g.vehicles.size());
+        assertEquals("Legacy", g.vehicle.name);
+        assertTrue(g.entries.get(0).address.isEmpty());
+    }
+}

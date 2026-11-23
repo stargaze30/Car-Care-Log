@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 탭. 코드: ui/home/HomeFragment.java -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Text.Title" android:text="오늘도, 좋은 드라이브." />
+
+        <!-- 차량 카드 -->
+        <LinearLayout style="@style/Card">
+            <TextView android:id="@+id/vehicleName" style="@style/Text" android:textSize="24sp" android:textStyle="bold" />
+            <TextView android:id="@+id/vehicleModel" style="@style/Text.Body" />
+            <TextView android:id="@+id/vehicleBrand" style="@style/Text.Caption" />
+            <TextView android:id="@+id/odometer" style="@style/Text.Figure" android:textSize="30sp" />
+            <Button android:id="@+id/recordOdometer" style="@style/Button.Secondary" android:text="주행거리 기록" />
+        </LinearLayout>
+
+        <TextView style="@style/Text.Section" android:text="빠른 기록" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+            <Button android:id="@+id/addFuel" style="@style/Button.Primary" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="+ 주유" />
+            <Button android:id="@+id/addMaintenance" style="@style/Button.Primary" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:text="+ 정비" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal">
+            <Button android:id="@+id/addTuning" style="@style/Button.Secondary" android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:text="+ 튜닝" />
+            <Button android:id="@+id/addMemo" style="@style/Button.Secondary" android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:text="+ 메모" />
+        </LinearLayout>
+
+        <!-- 이번 달 요약 -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.Body" android:text="이번 달 유지비" />
+            <TextView android:id="@+id/monthUpkeep" style="@style/Text.Figure" />
+            <TextView style="@style/Text.Caption" android:text="주유 + 정비 · 튜닝 비용은 별도" />
+            <TextView android:id="@+id/efficiency" style="@style/Text" android:textSize="18sp" android:textStyle="bold" />
+            <TextView style="@style/Text.Caption" android:text="연속 주유 기록 기준 추정치" />
+        </LinearLayout>
+
+        <TextView style="@style/Text.Section" android:text="다음 관리 항목" />
+        <LinearLayout android:id="@+id/dueList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <TextView android:id="@+id/dueEmpty" style="@style/Text.Caption" android:text="관리 탭에서 교체 주기를 추가해 주세요." />
+
+        <TextView style="@style/Text.Section" android:text="최근 기록" />
+        <LinearLayout android:id="@+id/recentList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <TextView android:id="@+id/recentEmpty" style="@style/Text.Body" android:text="첫 번째 기록을 남겨보세요." />
+    </LinearLayout>
+</ScrollView>

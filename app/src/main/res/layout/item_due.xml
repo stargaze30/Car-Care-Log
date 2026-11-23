@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 소모품 교체 시기 카드 (홈, 관리 탭). 코드: ui/common/DueCards.java -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+    <TextView android:id="@+id/item" style="@style/Text.CardTitle" />
+    <TextView android:id="@+id/status" style="@style/Text.Body" />
+    <TextView android:id="@+id/remaining" style="@style/Text.Caption" />
+    <TextView android:id="@+id/dueDate" style="@style/Text.Caption" />
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:max="100" />
+    <Button android:id="@+id/edit" style="@style/Button.Link" android:text="교체 주기 수정" />
+</LinearLayout>

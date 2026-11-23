@@ -1,0 +1,137 @@
+package com.carcare.nativeapp.ui.settings;
+
+import android.net.Uri;
+import android.view.View;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import com.carcare.nativeapp.R;
+import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.data.backup.BackupCodec;
+import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
+import com.carcare.nativeapp.domain.Catalog;
+import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.ui.common.GarageFragment;
+import com.carcare.nativeapp.ui.common.Ui;
+import com.carcare.nativeapp.ui.editor.Pickers;
+import com.carcare.nativeapp.ui.editor.VehicleEditorDialog;
+
+/** 설정 탭: 차량 정보, 단위·테마, 백업/복원, 차량 삭제. 레이아웃: fragment_settings.xml */
+public class SettingsFragment extends GarageFragment {
+    private FragmentSettingsBinding b;
+
+    // 시스템 파일 선택기. 결과(Uri)를 받으면 실제 저장/읽기를 합니다.
+    private final ActivityResultLauncher<String> saveJson = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/json"), this::writePendingExport);
+    private final ActivityResultLauncher<String> saveCsv = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("text/csv"), this::writePendingExport);
+    private final ActivityResultLauncher<String[]> openBackup = registerForActivityResult(
+            new ActivityResultContracts.OpenDocument(), this::readBackup);
+
+    public SettingsFragment() {
+        super(R.layout.fragment_settings);
+    }
+
+    @Override
+    protected void bindViews(@NonNull View view) {
+        b = FragmentSettingsBinding.bind(view);
+        Ui.setOptions(b.unitSpinner, Catalog.DISTANCE_UNITS.labels(), 0);
+        Ui.setOptions(b.themeSpinner, Catalog.THEMES.labels(), 0);
+
+        b.editVehicle.setOnClickListener(v -> {
+            GarageSnapshot g = viewModel.current();
+            if (g != null) VehicleEditorDialog.open(getParentFragmentManager(), g.vehicle.id);
+        });
+        b.switchVehicle.setOnClickListener(v -> Pickers.chooseVehicle(requireActivity(), viewModel));
+        b.saveDisplay.setOnClickListener(v -> saveDisplaySettings());
+        b.exportJson.setOnClickListener(v -> exportJson());
+        b.exportCsv.setOnClickListener(v -> exportCsv());
+        b.importJson.setOnClickListener(v -> openBackup.launch(new String[]{"*/*"}));
+        b.deleteVehicle.setOnClickListener(v -> confirmDeleteVehicle());
+    }
+
+    @Override
+    protected void render(@NonNull GarageSnapshot g) {
+        b.vehicleSummary.setText(g.vehicle.name + " · " + g.vehicle.model);
+        b.unitSpinner.setSelection(Catalog.DISTANCE_UNITS.indexOf(g.prefs.unit));
+        b.themeSpinner.setSelection(Catalog.THEMES.indexOf(g.prefs.theme));
+        Ui.visible(b.deleteVehicle, g.vehicles.size() > 1);
+    }
+
+    private void saveDisplaySettings() {
+        GarageSnapshot g = viewModel.current();
+        if (g == null) return;
+        String unit = Catalog.DISTANCE_UNITS.keyAt(b.unitSpinner.getSelectedItemPosition());
+        String theme = Catalog.THEMES.keyAt(b.themeSpinner.getSelectedItemPosition());
+        viewModel.saveDisplaySettings(g.vehicle.id, unit, theme);
+    }
+
+    private void confirmDeleteVehicle() {
+        GarageSnapshot g = viewModel.current();
+        if (g == null) return;
+        String id = g.vehicle.id;
+        Ui.confirm(requireContext(), "차량 기록 삭제", g.vehicle.name + "의 모든 기록과 교체 주기를 삭제합니다.", "삭제",
+                () -> viewModel.removeVehicle(id));
+    }
+
+    // ================================================================ 백업
+
+    private void exportJson() {
+        if (isExportInProgress()) return;
+        viewModel.buildJsonExport(text -> {
+            viewModel.pendingExport = text;
+            saveJson.launch("Car-Care-" + Ids.today() + ".json");
+        });
+    }
+
+    private void exportCsv() {
+        GarageSnapshot g = viewModel.current();
+        if (g == null || isExportInProgress()) return;
+        viewModel.buildCsvExport(g.vehicle.id, text -> {
+            viewModel.pendingExport = text;
+            saveCsv.launch("Car-Care-" + Ids.today() + ".csv");
+        });
+    }
+
+    private boolean isExportInProgress() {
+        if (viewModel.pendingExport == null) return false;
+        Toast.makeText(requireContext(), "파일 저장을 먼저 마쳐 주세요.", Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
+    /** 사용자가 저장 위치를 고르면 호출됩니다. 취소하면 uri가 null. */
+    private void writePendingExport(Uri uri) {
+        String text = viewModel.pendingExport;
+        viewModel.pendingExport = null;
+        if (uri == null) return;
+        if (text == null) {
+            Ui.showError(requireContext(), "내보내기를 다시 눌러 주세요.");
+            return;
+        }
+        viewModel.writeFile(uri, text, () -> {
+            if (isAdded()) Toast.makeText(requireContext(), "백업을 저장했습니다.", Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void readBackup(Uri uri) {
+        if (uri == null) return;
+        viewModel.readBackup(uri, plan -> {
+            if (!isAdded()) return;
+            String message = plan.replacesAllVehicles
+                    ? "현재 기록 전체를 백업의 " + plan.vehicles.size() + "대 차량으로 교체합니다. 기존 기록을 먼저 내보냈는지 확인해 주세요."
+                    : "기존 기록을 유지하고 새 차량으로 가져옵니다.";
+            Ui.confirm(requireContext(), "JSON 백업 가져오기", message, "가져오기", () -> importBackup(plan));
+        });
+    }
+
+    private void importBackup(BackupCodec.ImportPlan plan) {
+        viewModel.importBackup(plan);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        b = null;
+    }
+}

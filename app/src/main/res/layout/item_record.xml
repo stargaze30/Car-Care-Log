@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기록 카드 한 장 (홈 최근 기록, 기록 탭). 코드: ui/common/RecordCards.java -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+    <TextView android:id="@+id/title" style="@style/Text.CardTitle" />
+    <TextView android:id="@+id/subtitle" style="@style/Text.Caption" />
+    <TextView android:id="@+id/fuelDetail" style="@style/Text.Caption" />
+    <TextView android:id="@+id/place" style="@style/Text.Body" />
+    <TextView android:id="@+id/address" style="@style/Text.Caption" />
+    <TextView android:id="@+id/memo" style="@style/Text.Body" />
+    <TextView android:id="@+id/severity" style="@style/Text.Caption" />
+    <Button android:id="@+id/edit" style="@style/Button.Link" android:text="수정 / 삭제" />
+</LinearLayout>

@@ -1,0 +1,170 @@
+package com.carcare.nativeapp.ui;
+
+import android.app.Application;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+import com.carcare.nativeapp.CarCareApp;
+import com.carcare.nativeapp.data.CarRepository;
+import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.data.backup.BackupCodec;
+import com.carcare.nativeapp.data.backup.BackupFiles;
+import com.carcare.nativeapp.data.entity.Entry;
+import com.carcare.nativeapp.data.entity.Rule;
+import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.ui.common.Event;
+import java.util.concurrent.Callable;
+import java.util.concurrent.Executor;
+import java.util.function.Consumer;
+
+/**
+ * 모든 화면(탭·입력창)이 함께 쓰는 상태와 작업 목록.
+ *
+ * <p>흐름: 화면 → 여기 메서드 호출 → 백그라운드에서 저장 → 새 스냅샷을 {@link #garage()}로 발행
+ * → 화면들이 observe 해서 다시 그림. 새 기능의 저장 작업도 여기에 메서드로 추가하세요.
+ */
+public class GarageViewModel extends AndroidViewModel {
+    public static final String ALL_TYPES = "all";
+
+    private final CarRepository repo;
+    private final Executor io;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final MutableLiveData<GarageSnapshot> garage = new MutableLiveData<>();
+    private final MutableLiveData<Event<String>> errors = new MutableLiveData<>();
+
+    /** 기록 탭의 필터·검색어. 탭을 옮겨도 유지됩니다. */
+    public String historyFilter = ALL_TYPES;
+    public String historySearch = "";
+
+    /** 파일 저장 위치를 고르는 동안 보관하는 내보내기 내용. */
+    @Nullable public String pendingExport;
+
+    public GarageViewModel(@NonNull Application application) {
+        super(application);
+        CarCareApp app = (CarCareApp) application;
+        repo = app.repository();
+        io = app.io();
+        run(() -> {
+            repo.initialize();
+            return repo.snapshot();
+        }, garage::setValue, null);
+    }
+
+    /** 현재 데이터. 저장이 끝날 때마다 새 값이 들어옵니다. */
+    public LiveData<GarageSnapshot> garage() { return garage; }
+
+    /** 아직 불러오는 중이면 null. */
+    @Nullable public GarageSnapshot current() { return garage.getValue(); }
+
+    /** 콜백을 따로 주지 않은 작업의 오류. MainActivity가 대화상자로 보여줍니다. */
+    public LiveData<Event<String>> errors() { return errors; }
+
+    // ================================================================ 기록
+
+    public void saveEntry(Entry entry, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveEntry(entry), onSaved, onError);
+    }
+
+    public void deleteEntry(Entry entry) {
+        change(() -> repo.deleteEntry(entry), null, null);
+    }
+
+    // ================================================================ 차량
+
+    public void saveVehicle(Vehicle vehicle, boolean isNew, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveVehicle(vehicle, isNew), onSaved, onError);
+    }
+
+    public void selectVehicle(String vehicleId) {
+        change(() -> repo.selectVehicle(vehicleId), null, null);
+    }
+
+    public void removeVehicle(String vehicleId) {
+        change(() -> repo.removeVehicle(vehicleId), null, null);
+    }
+
+    public void saveDisplaySettings(String vehicleId, String unit, String theme) {
+        change(() -> repo.saveDisplaySettings(vehicleId, unit, theme), null, null);
+    }
+
+    // ================================================================ 교체 주기
+
+    public void saveRule(Rule rule, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveRule(rule), onSaved, onError);
+    }
+
+    public void deleteRule(Rule rule) {
+        change(() -> repo.deleteRule(rule), null, null);
+    }
+
+    // ================================================================ 백업
+
+    public void buildJsonExport(Consumer<String> onReady) {
+        run(() -> BackupCodec.exportJson(repo), onReady, null);
+    }
+
+    public void buildCsvExport(String vehicleId, Consumer<String> onReady) {
+        run(() -> BackupCodec.csv(repo.entries(vehicleId)), onReady, null);
+    }
+
+    public void writeFile(Uri uri, String text, Runnable onWritten) {
+        run(() -> {
+            BackupFiles.writeText(getApplication().getContentResolver(), uri, text);
+            return true;
+        }, ok -> onWritten.run(), null);
+    }
+
+    /** 파일을 읽고 검사만 합니다. 실제 반영은 사용자가 확인한 뒤 {@link #importBackup}. */
+    public void readBackup(Uri uri, Consumer<BackupCodec.ImportPlan> onParsed) {
+        run(() -> BackupCodec.parse(BackupFiles.readText(getApplication().getContentResolver(), uri)), onParsed, null);
+    }
+
+    public void importBackup(BackupCodec.ImportPlan plan) {
+        change(() -> BackupCodec.apply(repo, plan), null, null);
+    }
+
+    // ================================================================ 실행 도우미
+
+    /** 저장 같은 변경 작업. 성공하면 스냅샷을 새로 읽어 모든 화면을 갱신합니다. */
+    private void change(ThrowingRunnable work, @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
+        run(() -> {
+            work.run();
+            return repo.snapshot();
+        }, snapshot -> {
+            garage.setValue(snapshot);
+            if (onSuccess != null) onSuccess.run();
+        }, onError);
+    }
+
+    /**
+     * work를 백그라운드에서 실행하고 결과를 메인 스레드로 돌려줍니다.
+     * onError가 null이면 오류를 {@link #errors()}로 보냅니다.
+     */
+    private <T> void run(Callable<T> work, Consumer<T> onSuccess, @Nullable Consumer<String> onError) {
+        io.execute(() -> {
+            try {
+                T result = work.call();
+                main.post(() -> onSuccess.accept(result));
+            } catch (Throwable e) {
+                String message = messageOf(e);
+                main.post(() -> {
+                    if (onError != null) onError.accept(message);
+                    else errors.setValue(new Event<>(message));
+                });
+            }
+        });
+    }
+
+    private static String messageOf(Throwable e) {
+        return e.getMessage() == null ? "작업을 완료하지 못했습니다." : e.getMessage();
+    }
+
+    private interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+}

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 통계 탭. 코드: ui/stats/StatsFragment.java -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Text.Title" android:text="내 차의 통계" />
+
+        <LinearLayout style="@style/Card">
+            <TextView android:id="@+id/totalCost" style="@style/Text" android:textSize="21sp" android:textStyle="bold" />
+            <TextView android:id="@+id/fuelAndMaintenance" style="@style/Text.Body" />
+            <TextView android:id="@+id/tuningCost" style="@style/Text.Body" />
+            <TextView android:id="@+id/totalLiters" style="@style/Text.Body" />
+            <TextView android:id="@+id/efficiency" style="@style/Text" android:textSize="17sp" android:textStyle="bold" />
+            <TextView android:id="@+id/costPerDistance" style="@style/Text.Body" />
+        </LinearLayout>
+
+        <TextView style="@style/Text.Section" android:text="월별 지출" />
+        <LinearLayout android:id="@+id/monthList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <TextView android:id="@+id/monthEmpty" style="@style/Text.Body" android:text="기록이 쌓이면 월별 비용을 볼 수 있어요." />
+
+        <TextView style="@style/Text.Section" android:text="정비 항목별 비용" />
+        <LinearLayout android:id="@+id/itemList" style="@style/Card" />
+    </LinearLayout>
+</ScrollView>

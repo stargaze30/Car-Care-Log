@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 설정 탭. 코드: ui/settings/SettingsFragment.java -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Text.Title" android:text="내 차에 맞게, 내 방식대로" />
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:text="차량 정보" />
+            <TextView android:id="@+id/vehicleSummary" style="@style/Text.Body" />
+            <Button android:id="@+id/editVehicle" style="@style/Button.Secondary" android:text="차량 정보 수정" />
+            <Button android:id="@+id/switchVehicle" style="@style/Button.Secondary" android:text="차량 전환 / 추가" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:text="표시 설정" />
+            <TextView style="@style/Label" android:text="거리 단위" />
+            <Spinner android:id="@+id/unitSpinner" style="@style/Field" android:contentDescription="거리 단위" />
+            <TextView style="@style/Label" android:text="테마" />
+            <Spinner android:id="@+id/themeSpinner" style="@style/Field" android:contentDescription="테마" />
+            <Button android:id="@+id/saveDisplay" style="@style/Button.Primary" android:text="표시 설정 저장" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:text="데이터 백업 / 복원" />
+            <TextView style="@style/Text.Caption" android:text="앱 삭제나 기기 변경 전에 전체 JSON을 저장해 주세요." />
+            <Button android:id="@+id/exportJson" style="@style/Button.Secondary" android:text="전체 차량 JSON 내보내기" />
+            <Button android:id="@+id/exportCsv" style="@style/Button.Secondary" android:text="현재 차량 CSV 내보내기" />
+            <Button android:id="@+id/importJson" style="@style/Button.Secondary" android:text="JSON 백업 가져오기" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:text="로그인 없이, 기기에 저장" />
+            <TextView style="@style/Text.Body" android:text="지도와 주소 검색을 사용하지 않습니다. 장소명·주소는 직접 입력할 수 있고 비워도 저장됩니다." />
+            <TextView style="@style/Text.Caption" android:text="Java / XML · Room 로컬 데이터베이스" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/deleteVehicle"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="현재 차량 삭제"
+            android:textColor="@color/error" />
+    </LinearLayout>
+</ScrollView>

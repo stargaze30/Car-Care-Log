@@ -1,0 +1,48 @@
+plugins {
+    alias(libs.plugins.android.application)
+}
+
+android {
+    namespace = "com.carcare.nativeapp"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.carcare.nativeapp"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0"
+
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        // XML 레이아웃마다 Binding 클래스가 생겨 findViewById 없이 화면 요소를 쓸 수 있습니다.
+        viewBinding = true
+    }
+}
+
+// Room이 DB 구조를 app/schemas/ 에 JSON으로 남깁니다. DB 버전을 올릴 때 비교 기준이 됩니다.
+tasks.withType<JavaCompile>().configureEach {
+    options.compilerArgs.add("-Aroom.schemaLocation=$projectDir/schemas")
+}
+
+dependencies {
+    implementation(libs.appcompat)
+    implementation(libs.material)
+    implementation(libs.room.runtime)
+    annotationProcessor(libs.room.compiler)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.org.json)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.espresso.core)
+}

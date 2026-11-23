@@ -4,4 +4,7 @@
     <color name="ink">#F3F4F6</color>
     <color name="muted">#B8C3D6</color>
     <color name="accent">#7BA8FF</color>
+    <color name="on_accent">#0B1B3F</color>
+    <color name="accent_container">#26375A</color>
+    <color name="error">#F87171</color>
 </resources>

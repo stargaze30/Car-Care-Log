@@ -1,0 +1,98 @@
+package com.carcare.nativeapp.ui;
+
+import android.content.res.Configuration;
+import android.os.Bundle;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import com.carcare.nativeapp.R;
+import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.databinding.ActivityMainBinding;
+import com.carcare.nativeapp.ui.care.CareFragment;
+import com.carcare.nativeapp.ui.common.Ui;
+import com.carcare.nativeapp.ui.editor.Pickers;
+import com.carcare.nativeapp.ui.history.HistoryFragment;
+import com.carcare.nativeapp.ui.home.HomeFragment;
+import com.carcare.nativeapp.ui.settings.SettingsFragment;
+import com.carcare.nativeapp.ui.stats.StatsFragment;
+
+/**
+ * 앱의 유일한 Activity. 하는 일은 세 가지뿐입니다:
+ * 하단 탭 전환, 차량 선택 버튼, 테마(라이트/다크) 적용. 각 탭의 내용은 ui/&lt;탭&gt;/*Fragment.java 에 있습니다.
+ */
+public class MainActivity extends AppCompatActivity {
+    private ActivityMainBinding binding;
+    private GarageViewModel viewModel;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        binding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+        applySystemBarPadding();
+
+        viewModel = new ViewModelProvider(this).get(GarageViewModel.class);
+        binding.vehiclePicker.setOnClickListener(v -> Pickers.chooseVehicle(this, viewModel));
+        binding.navigation.setOnItemSelectedListener(item -> {
+            showTab(item.getItemId());
+            return true;
+        });
+        if (savedInstanceState == null) showTab(R.id.tab_home);
+
+        viewModel.garage().observe(this, this::onGarageChanged);
+        viewModel.errors().observe(this, event -> {
+            String message = event.consume();
+            if (message != null) Ui.showError(this, message);
+        });
+    }
+
+    /** 하단 탭 id → 화면. 탭을 추가하면 menu/bottom_navigation.xml과 여기를 함께 고치세요. */
+    private Fragment createTab(int tabId) {
+        if (tabId == R.id.tab_history) return new HistoryFragment();
+        if (tabId == R.id.tab_care) return new CareFragment();
+        if (tabId == R.id.tab_stats) return new StatsFragment();
+        if (tabId == R.id.tab_settings) return new SettingsFragment();
+        return new HomeFragment();
+    }
+
+    private void showTab(int tabId) {
+        getSupportFragmentManager().beginTransaction()
+                .replace(R.id.tabContainer, createTab(tabId), "tab-" + tabId)
+                .commit();
+    }
+
+    private void onGarageChanged(GarageSnapshot garage) {
+        if (garage == null) return;
+        Ui.visible(binding.loading, false);
+        binding.vehiclePicker.setText(garage.vehicle.name + " ▾");
+        applyTheme(garage.prefs.theme);
+    }
+
+    /** 테마가 바뀌면 AppCompat이 Activity를 다시 만들어 색을 적용합니다(데이터는 ViewModel에 남아 있음). */
+    private void applyTheme(String theme) {
+        int mode;
+        if ("dark".equals(theme)) mode = AppCompatDelegate.MODE_NIGHT_YES;
+        else if ("light".equals(theme)) mode = AppCompatDelegate.MODE_NIGHT_NO;
+        else mode = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        int current = AppCompatDelegate.getDefaultNightMode();
+        if (current == AppCompatDelegate.MODE_NIGHT_UNSPECIFIED) current = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        if (current != mode) AppCompatDelegate.setDefaultNightMode(mode);
+    }
+
+    /** 화면 위아래의 상태바·내비게이션바·키보드에 내용이 가리지 않게 여백을 줍니다. */
+    private void applySystemBarPadding() {
+        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        WindowCompat.getInsetsController(getWindow(), binding.getRoot()).setAppearanceLightStatusBars(!night);
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+    }
+}

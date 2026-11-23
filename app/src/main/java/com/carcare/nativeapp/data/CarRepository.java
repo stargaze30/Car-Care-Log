@@ -1,0 +1,156 @@
+package com.carcare.nativeapp.data;
+
+import com.carcare.nativeapp.data.entity.Entry;
+import com.carcare.nativeapp.data.entity.Preferences;
+import com.carcare.nativeapp.data.entity.Rule;
+import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.domain.MaintenanceItems;
+import com.carcare.nativeapp.domain.RecordType;
+import com.carcare.nativeapp.domain.Validation;
+import java.util.List;
+import java.util.concurrent.Callable;
+
+/**
+ * 데이터 저장·조회 창구. 검증과 트랜잭션을 여기서 처리합니다.
+ * DB 작업이라 반드시 백그라운드 스레드에서 호출해야 합니다(GarageViewModel이 처리).
+ */
+public class CarRepository {
+    private final CarDatabase db;
+    private final CarDao dao;
+
+    public CarRepository(CarDatabase db) {
+        this.db = db;
+        this.dao = db.carDao();
+    }
+
+    public CarDao dao() { return dao; }
+
+    public void runInTransaction(Runnable work) { db.runInTransaction(work); }
+
+    public <T> T runInTransaction(Callable<T> work) { return db.runInTransaction(work); }
+
+    /** 처음 실행이면 기본 차량과 기본 교체 주기를 만듭니다. */
+    public void initialize() {
+        db.runInTransaction(() -> {
+            if (dao.preferences() != null) return;
+            Vehicle vehicle = new Vehicle();
+            vehicle.id = Ids.newId();
+            vehicle.name = "M340i";
+            vehicle.model = "BMW M340i Pro LCI2";
+            vehicle.odometer = 18420;
+            dao.saveVehicle(vehicle);
+            for (Rule rule : MaintenanceItems.defaultRules(vehicle.id)) dao.saveRule(rule);
+
+            Preferences prefs = new Preferences();
+            prefs.currentVehicleId = vehicle.id;
+            dao.savePreferences(prefs);
+        });
+    }
+
+    /** 현재 선택된 차량 기준으로 화면용 데이터를 읽습니다. */
+    public GarageSnapshot snapshot() {
+        return db.runInTransaction(() -> {
+            GarageSnapshot s = new GarageSnapshot();
+            s.prefs = dao.preferences();
+            s.vehicles = dao.vehicles();
+            s.vehicle = s.findVehicle(s.prefs.currentVehicleId);
+            if (s.vehicle == null) throw new IllegalStateException("선택한 차량이 없습니다.");
+            s.entries = dao.entries(s.vehicle.id);
+            s.rules = dao.rules(s.vehicle.id);
+            return s;
+        });
+    }
+
+    // ---------------------------------------------------------------- 기록
+
+    public void saveEntry(Entry entry) {
+        Validation.entry(entry);
+        db.runInTransaction(() -> {
+            Vehicle vehicle = dao.vehicle(entry.vehicleId);
+            if (vehicle == null) throw new IllegalArgumentException("차량이 없습니다.");
+            if (!entry.maintenanceId.isEmpty() && !isMaintenance(entry.vehicleId, entry.maintenanceId)) {
+                throw new IllegalArgumentException("연결된 정비 기록이 없습니다.");
+            }
+            dao.saveEntry(entry);
+            // 기록의 주행거리가 더 크면 차량의 현재 주행거리도 올립니다.
+            if (entry.recordType().tracksOdometer() && entry.odometer > vehicle.odometer) {
+                vehicle.odometer = entry.odometer;
+                dao.saveVehicle(vehicle);
+            }
+        });
+    }
+
+    public void deleteEntry(Entry entry) {
+        db.runInTransaction(() -> {
+            dao.detachMaintenance(entry.vehicleId, entry.id);
+            dao.deleteEntry(entry.vehicleId, entry.id);
+        });
+    }
+
+    private boolean isMaintenance(String vehicleId, String entryId) {
+        for (Entry e : dao.entries(vehicleId)) {
+            if (e.id.equals(entryId) && e.is(RecordType.MAINTENANCE)) return true;
+        }
+        return false;
+    }
+
+    // ---------------------------------------------------------------- 차량
+
+    /** isNew가 true면 기본 교체 주기를 넣고 그 차량을 선택합니다. */
+    public void saveVehicle(Vehicle vehicle, boolean isNew) {
+        Validation.vehicle(vehicle);
+        db.runInTransaction(() -> {
+            dao.saveVehicle(vehicle);
+            if (!isNew) return;
+            for (Rule rule : MaintenanceItems.defaultRules(vehicle.id)) dao.saveRule(rule);
+            selectVehicle(vehicle.id);
+        });
+    }
+
+    /** 선택 차량을 바꾸고, 그 차량의 단위·테마 설정을 적용합니다. */
+    public void selectVehicle(String id) {
+        Vehicle found = dao.vehicle(id);
+        if (found == null) throw new IllegalArgumentException("차량이 없습니다.");
+        Preferences prefs = dao.preferences();
+        prefs.currentVehicleId = id;
+        prefs.unit = found.unit;
+        prefs.theme = found.theme;
+        dao.savePreferences(prefs);
+    }
+
+    public void removeVehicle(String id) {
+        db.runInTransaction(() -> {
+            if (dao.vehicles().size() < 2) throw new IllegalArgumentException("차량은 최소 한 대 있어야 합니다.");
+            dao.deleteVehicle(id);
+            if (dao.preferences().currentVehicleId.equals(id)) selectVehicle(dao.vehicles().get(0).id);
+        });
+    }
+
+    /** 거리 단위·테마는 차량별로 저장됩니다. */
+    public void saveDisplaySettings(String vehicleId, String unit, String theme) {
+        db.runInTransaction(() -> {
+            Vehicle vehicle = dao.vehicle(vehicleId);
+            if (vehicle == null) throw new IllegalArgumentException("차량이 없습니다.");
+            vehicle.unit = unit;
+            vehicle.theme = theme;
+            saveVehicle(vehicle, false);
+            selectVehicle(vehicleId);
+        });
+    }
+
+    // ---------------------------------------------------------------- 교체 주기
+
+    public void saveRule(Rule rule) {
+        Validation.rule(rule);
+        dao.saveRule(rule);
+    }
+
+    public void deleteRule(Rule rule) {
+        dao.deleteRule(rule.vehicleId, rule.id);
+    }
+
+    public List<Entry> entries(String vehicleId) {
+        return dao.entries(vehicleId);
+    }
+}

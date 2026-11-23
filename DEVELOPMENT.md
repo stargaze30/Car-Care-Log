@@ -1,0 +1,92 @@
+# 개발 안내 — 어디를 고치면 되나
+
+## 폴더 구조
+
+```
+app/src/main/java/com/carcare/nativeapp/
+├── CarCareApp.java              앱 전체 공용 객체 (DB 저장소, 백그라운드 스레드)
+├── domain/                      ★ 화면과 무관한 규칙·계산 (JVM 단위 테스트 가능)
+│   ├── RecordType.java          기록 종류(주유·정비·…)와 종류별 입력 칸 여부
+│   ├── Catalog.java             선택지 목록 (유종, 브랜드, 증상 분류, 테마 …)
+│   ├── Validation.java          입력값 검사 + 한국어 오류 메시지
+│   ├── MaintenanceItems.java    정비 항목 이름, 기본 교체 주기
+│   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산
+│   └── VehicleStats.java        주행거리·연비·지출 통계
+├── data/                        ★ 저장
+│   ├── entity/                  Room 테이블 (Vehicle, Entry, Rule, Preferences)
+│   ├── CarDao.java              SQL
+│   ├── CarDatabase.java         DB 정의 + 버전
+│   ├── Migrations.java          DB 버전 업그레이드 SQL
+│   ├── CarRepository.java       저장·삭제 (검증 + 트랜잭션)
+│   ├── GarageSnapshot.java      화면이 그리는 데이터 한 묶음
+│   └── backup/                  JSON 백업·CSV, 파일 읽기/쓰기
+└── ui/                          ★ 화면
+    ├── MainActivity.java        하단 탭 전환, 테마만 담당
+    ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
+    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, View 도우미
+    ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
+    └── editor/                  입력창 (기록, 차량, 교체 주기)
+
+app/src/main/res/layout/
+├── activity_main.xml            앱 틀
+├── fragment_*.xml               탭 화면 하나씩
+├── item_*.xml                   목록에 반복되는 카드
+└── *_editor.xml                 입력창 폼
+```
+
+## 데이터 흐름
+
+```
+버튼 클릭 (Fragment / EditorDialog)
+  → GarageViewModel.saveXxx()          백그라운드 스레드로 넘김
+    → CarRepository.saveXxx()          Validation 검사 → Room 저장
+  → 새 GarageSnapshot 발행 (LiveData)
+→ 모든 탭의 render(garage)가 자동 호출되어 화면 갱신
+```
+
+## 자주 하는 작업
+
+### 화면에 표시되는 글자·색 바꾸기
+- 글자: 해당 `res/layout/*.xml`에서 바로 수정
+- 색: `res/values/colors.xml`(라이트), `res/values-night/colors.xml`(다크)
+- 글자 크기·버튼 모양: `res/values/styles.xml`의 `Text.*`, `Button.*`, `Card`
+
+### 기록 입력 칸 추가 (예: 엔진오일 규격)
+1. `data/entity/Entry.java`에 필드 추가
+2. `data/CarDatabase.java`의 `version`을 1 올리고 `Migrations.java`에 `ALTER TABLE` 추가 (파일 안 예시 참고)
+3. `res/layout/record_editor.xml`에 입력 칸 추가
+4. `ui/editor/RecordEditorDialog.java`: `configureFields()`(언제 보일지) → `fillFields()`(기존 값) → `readForm()`(저장 값)
+5. 필요하면 `Validation.entry()`에 검사 추가, `BackupCodec`의 `parseEntry()`/`entryJson()`에 JSON 필드 추가
+6. 빌드하면 `app/schemas/.../2.json`이 생깁니다. 함께 보관하세요.
+
+> ⚠️ Migration 없이 version만 올리거나, version을 안 올리고 필드만 추가하면 기존 사용자 앱이 실행 중 종료됩니다.
+
+### 선택지 추가 (예: 브랜드)
+`domain/Catalog.java`의 목록 끝에 `new Choice("key", "표시 이름")` 한 줄. key는 DB에 저장되므로 한 번 정하면 바꾸지 마세요.
+
+### 새 탭 추가
+1. `res/layout/fragment_새탭.xml`
+2. `ui/새탭/새탭Fragment.java` — `GarageFragment` 상속, `bindViews()`·`render()` 구현
+3. `res/menu/bottom_navigation.xml`에 메뉴 항목, `MainActivity.createTab()`에 한 줄
+
+### 새 저장 작업 추가
+`CarRepository`에 메서드 → `GarageViewModel`에 같은 이름의 메서드(`change(...)` 사용) → 화면에서 호출.
+
+## 빌드·테스트
+
+Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터미널에서는:
+
+```sh
+./gradlew assembleDebug              # APK 빌드
+./gradlew testDebugUnitTest          # 계산·검증·백업 단위 테스트 (에뮬레이터 불필요, 수 초)
+./gradlew connectedDebugAndroidTest  # 기기/에뮬레이터에서 DB·화면 테스트
+./gradlew lintDebug                  # 코드 검사
+```
+
+- 단위 테스트: `app/src/test/` — domain, backup
+- 기기 테스트: `app/src/androidTest/` — **메모리 DB를 쓰므로 실제 휴대폰에서 돌려도 기록이 지워지지 않습니다.**
+
+## 버전 정보
+
+Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · AppCompat 1.8.0 · Material 1.14.0
+라이브러리 버전은 `gradle/libs.versions.toml` 한 곳에서 관리합니다.
