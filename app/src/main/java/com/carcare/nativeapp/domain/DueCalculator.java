@@ -24,7 +24,7 @@ public final class DueCalculator {
         OVERDUE("교체 시기 지남"),
         SOON("교체 임박"),
         OK("관리 중"),
-        UNKNOWN("마지막 정비 기록 없음");
+        UNKNOWN("정비 기록 없음");
 
         public final String label;
 

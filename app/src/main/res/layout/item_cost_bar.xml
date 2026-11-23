@@ -33,10 +33,5 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:max="1000"
-        app:indicatorColor="@color/chart_maintenance"
-        app:trackColor="@color/divider"
-        app:trackCornerRadius="3dp"
-        app:trackThickness="6dp"
-        app:indicatorTrackGapSize="0dp"
-        app:trackStopIndicatorSize="0dp" />
+        app:indicatorColor="@color/chart_maintenance" />
 </LinearLayout>

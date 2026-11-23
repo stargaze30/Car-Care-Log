@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 지출 비율 막대의 한 칸. 색은 코드에서 backgroundTint로. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/divider" />
+    <corners android:radius="3dp" />
+</shape>

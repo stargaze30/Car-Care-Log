@@ -120,12 +120,24 @@ public final class VehicleStats {
         }
     }
 
+    /** 전체 기간 통계. */
     public static Summary summarize(Vehicle vehicle, List<Entry> entries) {
+        return summarize(vehicle, entries, null);
+    }
+
+    /**
+     * 한 해(또는 전체 기간) 통계.
+     * @param year "2026"처럼 연도. null이면 전체 기간.
+     */
+    public static Summary summarize(Vehicle vehicle, List<Entry> entries, String year) {
+        List<Entry> scoped = new ArrayList<>();
+        for (Entry e : entries) if (year == null || e.date.startsWith(year + "-")) scoped.add(e);
+
         Summary s = new Summary();
         Map<String, Long> byItem = new TreeMap<>();
         Entry firstFuel = null;
 
-        for (Entry e : entries) {
+        for (Entry e : scoped) {
             if (!RecordType.isKnown(e.type) || !e.recordType().hasCost()) continue;
             MonthCost month = s.months.computeIfAbsent(e.date.substring(0, 7), key -> new MonthCost());
             switch (e.recordType()) {
@@ -149,10 +161,27 @@ public final class VehicleStats {
             }
         }
 
-        s.averageEfficiency = averageEfficiency(entries);
-        if (firstFuel != null) s.distanceSinceFirstFuelKm = currentOdometer(vehicle, entries) - firstFuel.odometer;
+        s.averageEfficiency = averageEfficiency(scoped);
+        if (firstFuel != null) {
+            // 전체 기간은 차량의 현재 주행거리까지, 한 해는 그해 마지막 기록까지
+            double end = year == null ? currentOdometer(vehicle, entries) : maxRecordedOdometer(scoped);
+            s.distanceSinceFirstFuelKm = Math.max(0, end - firstFuel.odometer);
+        }
         s.maintenanceByItem.addAll(byItem.entrySet());
         s.maintenanceByItem.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
         return s;
+    }
+
+    /** 기록이 있는 연도들, 최근 연도가 먼저. 예: ["2026", "2025"] */
+    public static List<String> yearsWithRecords(List<Entry> entries) {
+        java.util.TreeSet<String> years = new java.util.TreeSet<>(Collections.reverseOrder());
+        for (Entry e : entries) if (e.date.length() >= 4) years.add(e.date.substring(0, 4));
+        return new ArrayList<>(years);
+    }
+
+    private static double maxRecordedOdometer(List<Entry> entries) {
+        double max = 0;
+        for (Entry e : entries) if (!e.is(RecordType.DRIVE_MEMO)) max = Math.max(max, e.odometer);
+        return max;
     }
 }

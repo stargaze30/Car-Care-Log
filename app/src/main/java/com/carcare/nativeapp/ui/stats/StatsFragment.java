@@ -1,5 +1,6 @@
 package com.carcare.nativeapp.ui.stats;
 
+import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -7,6 +8,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -44,6 +46,11 @@ public class StatsFragment extends GarageFragment {
     @Nullable private String selectedMonth;
     /** 사용자가 고른 연비 점. null이면 가장 최근 점. */
     @Nullable private Integer selectedPoint;
+    /** 지출 요약 기간: 연도("2026") 또는 ALL_PERIOD. null이면 올해(없으면 가장 최근 해). */
+    @Nullable private String selectedPeriod;
+    private List<String> periodKeys = new ArrayList<>();
+    private GarageSnapshot garage;
+    private static final String ALL_PERIOD = "all";
 
     public StatsFragment() {
         super(R.layout.fragment_stats);
@@ -61,32 +68,27 @@ public class StatsFragment extends GarageFragment {
             selectedPoint = index;
             showEfficiencyDetail(index);
         });
+        Ui.onSelected(b.periodSpinner, position -> {
+            if (position >= periodKeys.size()) return;
+            selectedPeriod = periodKeys.get(position);
+            renderSummary();
+        });
     }
 
     @Override
     protected void render(@NonNull GarageSnapshot g) {
+        garage = g;
         format = Format.of(g);
-        summary = VehicleStats.summarize(g.vehicle, g.entries);
+        summary = VehicleStats.summarize(g.vehicle, g.entries); // 그래프·표는 전체 기간
         trend = VehicleStats.efficiencyTrend(g.entries);
         averageEfficiency = summary.averageEfficiency;
 
-        renderSummary();
         renderMonthChart();
         renderEfficiencyChart();
         renderMaintenanceItems();
+        renderPeriodOptions();
+        renderSummary();
         renderMonthTable();
-    }
-
-    // ================================================================ 요약
-
-    private void renderSummary() {
-        b.totalCost.setText("총 차량 지출  " + Format.money(summary.totalCost()));
-        b.fuelAndMaintenance.setText("주유  " + Format.money(summary.fuelCost) + " / 정비  " + Format.money(summary.maintenanceCost));
-        b.tuningCost.setText("튜닝  " + Format.money(summary.tuningCost));
-        b.totalLiters.setText("누적 주유량  " + Format.number(summary.liters) + " L");
-        b.efficiency.setText("평균 연비  " + format.efficiency(averageEfficiency));
-        Double perKm = summary.upkeepCostPerKm();
-        Ui.textOrHide(b.costPerDistance, perKm == null ? "" : "거리당 유지비  " + format.costPerDistance(perKm));
     }
 
     // ================================================================ 월별 지출
@@ -146,9 +148,12 @@ public class StatsFragment extends GarageFragment {
         Ui.visible(b.efficiencyEmpty, empty);
         if (empty) return;
 
+        // 기록이 해를 넘기면 "25.11.16", 한 해 안이면 "11.16"
+        boolean spansYears = !trend.get(0).date.substring(0, 4).equals(trend.get(trend.size() - 1).date.substring(0, 4));
         List<LineChartView.Point> points = new ArrayList<>();
         for (VehicleStats.EfficiencyPoint p : trend) {
-            points.add(new LineChartView.Point(p.date.substring(5).replace('-', '.'), format.toDisplay(p.kmPerLiter)));
+            String label = (spansYears ? p.date.substring(2) : p.date.substring(5)).replace('-', '.');
+            points.add(new LineChartView.Point(label, format.toDisplay(p.kmPerLiter)));
         }
         int selected = selectedPoint != null && selectedPoint < points.size() ? selectedPoint : points.size() - 1;
         b.efficiencyChart.setData(points, color(R.color.chart_fuel), format.toDisplay(averageEfficiency), selected,
@@ -187,6 +192,74 @@ public class StatsFragment extends GarageFragment {
             row.value.setText(Format.money(item.getValue()));
             row.bar.setProgress((int) (1000.0 * item.getValue() / max));
         }
+    }
+
+    // ================================================================ 지출 요약 (기간 선택)
+
+    /** 기간 선택지: 기록이 있는 연도(최근 먼저) + "전체 기간". 바뀔 때만 다시 채웁니다. */
+    private void renderPeriodOptions() {
+        List<String> keys = new ArrayList<>(VehicleStats.yearsWithRecords(garage.entries));
+        keys.add(ALL_PERIOD);
+        if (selectedPeriod == null || !keys.contains(selectedPeriod)) {
+            String thisYear = Ids.today().substring(0, 4);
+            selectedPeriod = keys.contains(thisYear) ? thisYear : keys.get(0);
+        }
+        if (!keys.equals(periodKeys)) {
+            periodKeys = keys;
+            String[] labels = new String[keys.size()];
+            for (int i = 0; i < keys.size(); i++) labels[i] = periodLabel(keys.get(i));
+            Ui.setOptions(b.periodSpinner, labels, keys.indexOf(selectedPeriod));
+        }
+        Ui.visible(b.summaryCard, !garage.entries.isEmpty());
+    }
+
+    private void renderSummary() {
+        if (garage == null || selectedPeriod == null) return;
+        String year = ALL_PERIOD.equals(selectedPeriod) ? null : selectedPeriod;
+        VehicleStats.Summary s = VehicleStats.summarize(garage.vehicle, garage.entries, year);
+
+        b.summaryTotal.setText(Format.money(s.totalCost()));
+        setRatio(b.ratioFuel, s.fuelCost, R.color.chart_fuel);
+        setRatio(b.ratioMaintenance, s.maintenanceCost, R.color.chart_maintenance);
+        setRatio(b.ratioTuning, s.tuningCost, R.color.chart_tuning);
+        Ui.visible(b.ratioBar, s.totalCost() > 0);
+
+        b.summaryCosts.removeAllViews();
+        addRow(b.summaryCosts, dotLabel("주유", R.color.chart_fuel), Format.money(s.fuelCost));
+        addRow(b.summaryCosts, dotLabel("정비", R.color.chart_maintenance), Format.money(s.maintenanceCost));
+        addRow(b.summaryCosts, dotLabel("튜닝", R.color.chart_tuning), Format.money(s.tuningCost));
+
+        b.summaryFacts.removeAllViews();
+        addRow(b.summaryFacts, "주유량", Format.number(s.liters) + " L");
+        addRow(b.summaryFacts, "평균 연비", format.efficiency(s.averageEfficiency));
+        Double perKm = s.upkeepCostPerKm();
+        addRow(b.summaryFacts, "거리당 유지비 (주유+정비)", perKm == null ? "—" : format.costPerDistance(perKm));
+    }
+
+    /** 비율 막대 한 칸: 금액만큼 weight를 줘서 폭을 나눕니다. */
+    private void setRatio(View segment, long value, int colorRes) {
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) segment.getLayoutParams();
+        params.weight = value;
+        segment.setLayoutParams(params);
+        Ui.visible(segment, value > 0);
+        segment.setBackgroundTintList(ColorStateList.valueOf(color(colorRes)));
+    }
+
+    private void addRow(LinearLayout parent, CharSequence label, String value) {
+        ItemLabelValueBinding row = ItemLabelValueBinding.inflate(getLayoutInflater(), parent, true);
+        row.label.setText(label);
+        row.value.setText(value);
+    }
+
+    private CharSequence dotLabel(String name, int colorRes) {
+        SpannableStringBuilder text = new SpannableStringBuilder("● ");
+        text.setSpan(new ForegroundColorSpan(color(colorRes)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text.append(name);
+    }
+
+    private static String periodLabel(String key) {
+        if (ALL_PERIOD.equals(key)) return "전체 기간";
+        return key.equals(Ids.today().substring(0, 4)) ? "올해 (" + key + ")" : key + "년";
     }
 
     // ================================================================ 월별 내역 표

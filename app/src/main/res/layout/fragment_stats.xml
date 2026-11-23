@@ -13,16 +13,6 @@
 
         <TextView style="@style/Text.Title" android:text="내 차의 통계" />
 
-        <!-- 요약 -->
-        <LinearLayout style="@style/Card">
-            <TextView android:id="@+id/totalCost" style="@style/Text" android:textSize="21sp" android:textStyle="bold" />
-            <TextView android:id="@+id/fuelAndMaintenance" style="@style/Text.Body" />
-            <TextView android:id="@+id/tuningCost" style="@style/Text.Body" />
-            <TextView android:id="@+id/totalLiters" style="@style/Text.Body" />
-            <TextView android:id="@+id/efficiency" style="@style/Text" android:textSize="17sp" android:textStyle="bold" />
-            <TextView android:id="@+id/costPerDistance" style="@style/Text.Body" />
-        </LinearLayout>
-
         <!-- 월별 지출: 누적 막대 -->
         <LinearLayout style="@style/Card">
             <TextView style="@style/Text.CardTitle" android:text="월별 지출" />
@@ -56,6 +46,43 @@
             <TextView style="@style/Text.CardTitle" android:text="정비 항목별 비용" />
             <LinearLayout android:id="@+id/itemList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             <TextView android:id="@+id/itemEmpty" style="@style/Text.Caption" android:text="정비 기록이 쌓이면 항목별 비용을 볼 수 있어요." />
+        </LinearLayout>
+
+        <!-- 지출 요약: 기간(올해·지난해·전체)을 골라 봅니다 -->
+        <LinearLayout android:id="@+id/summaryCard" style="@style/Card">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView
+                    style="@style/Text.CardTitle"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:text="지출 요약" />
+                <Spinner
+                    android:id="@+id/periodSpinner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="요약 기간"
+                    android:popupBackground="@drawable/popup" />
+            </LinearLayout>
+            <TextView android:id="@+id/summaryTotal" style="@style/Text.Figure" android:layout_marginTop="4dp" />
+            <!-- 주유·정비·튜닝 비율 막대 (코드에서 weight 설정) -->
+            <LinearLayout
+                android:id="@+id/ratioBar"
+                android:layout_width="match_parent"
+                android:layout_height="10dp"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="4dp"
+                android:orientation="horizontal">
+                <View android:id="@+id/ratioFuel" android:layout_width="0dp" android:layout_height="match_parent" android:background="@drawable/ratio_segment" />
+                <View android:id="@+id/ratioMaintenance" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="2dp" android:background="@drawable/ratio_segment" />
+                <View android:id="@+id/ratioTuning" android:layout_width="0dp" android:layout_height="match_parent" android:layout_marginStart="2dp" android:background="@drawable/ratio_segment" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/summaryCosts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="8dp" android:layout_marginBottom="4dp" android:background="@color/divider" />
+            <LinearLayout android:id="@+id/summaryFacts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
         </LinearLayout>
 
         <!-- 월별 내역 (그래프와 같은 숫자를 표로) -->

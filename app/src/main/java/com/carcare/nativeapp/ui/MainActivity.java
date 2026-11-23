@@ -91,7 +91,7 @@ public class MainActivity extends AppCompatActivity {
         if (garage == null) return;
         Ui.visible(binding.loading, false);
         setMainChromeVisible(true);
-        binding.vehiclePicker.setText(garage.vehicle.name + " ▾");
+        binding.vehiclePicker.setText(garage.vehicle.name);
         // 첫 데이터를 받았거나 차량 등록을 막 마쳤으면 홈 탭으로
         Fragment current = currentScreen();
         if (current == null || current instanceof OnboardingFragment) {

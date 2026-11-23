@@ -56,6 +56,18 @@ public final class Format {
         return NumberFormat.getIntegerInstance(Locale.KOREA).format(won) + "원";
     }
 
+    /** 기록 카드의 날짜. 올해면 "11월 13일 (목)", 다른 해면 "2025년 11월 13일 (목)". */
+    public static String recordDate(String isoDate) {
+        try {
+            java.time.LocalDate date = java.time.LocalDate.parse(isoDate);
+            String day = date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.KOREAN);
+            String text = date.getMonthValue() + "월 " + date.getDayOfMonth() + "일 (" + day + ")";
+            return date.getYear() == java.time.LocalDate.now().getYear() ? text : date.getYear() + "년 " + text;
+        } catch (RuntimeException e) {
+            return isoDate;
+        }
+    }
+
     /** 그래프 눈금용 짧은 금액. 예: 0, 5,000, 2.5만, 30만, 1.2억 */
     public static String shortMoney(long won) {
         if (won >= 100_000_000L) return trimDecimal(won / 100_000_000.0) + "억";

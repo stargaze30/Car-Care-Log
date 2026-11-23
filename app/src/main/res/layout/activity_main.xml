@@ -27,13 +27,9 @@
 
         <Button
             android:id="@+id/vehiclePicker"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxWidth="180dp"
-            android:maxLines="1"
-            android:text="내 차량 ▾" />
+            style="@style/Button.VehiclePicker"
+            android:contentDescription="차량 선택"
+            android:text="내 차량" />
     </LinearLayout>
 
     <TextView

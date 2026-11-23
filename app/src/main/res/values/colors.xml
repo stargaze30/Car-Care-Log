@@ -13,4 +13,14 @@
     <color name="chart_fuel">#2A78D6</color>
     <color name="chart_maintenance">#EB6834</color>
     <color name="chart_tuning">#1BAF7A</color>
+    <!-- 칩·상태 색. 상태는 항상 글자(관리 중/임박/지남)와 함께 쓰고 색만으로 구분하지 않습니다. -->
+    <color name="chip_neutral">#EEF1F6</color>
+    <color name="status_ok">#0A7A0A</color>
+    <color name="status_ok_bg">#E3F4E3</color>
+    <color name="status_soon">#8A5A00</color>
+    <color name="status_soon_bg">#FFF1D6</color>
+    <color name="status_overdue">#B42323</color>
+    <color name="status_overdue_bg">#FCE6E6</color>
+    <color name="status_soon_bar">#E39A00</color>
+    <color name="status_overdue_bar">#D03B3B</color>
 </resources>

@@ -34,6 +34,7 @@ app/src/main/res/layout/
 ├── activity_main.xml            앱 틀
 ├── fragment_*.xml               탭 화면 하나씩
 ├── item_*.xml                   목록에 반복되는 카드
+├── item_due_basis.xml           교체 카드 안의 기준 한 줄 (주행거리·기간에 include)
 ├── *_editor.xml                 입력창 폼
 └── vehicle_form.xml             차량 입력 칸 (등록 화면·수정 창이 include로 공유)
 ```
@@ -71,6 +72,8 @@ app/src/main/res/layout/
 
 ### 모양·색 바꾸기
 - 창(대화상자·달력·펼침 목록) 모서리: `res/values/dimens.xml`의 `window_corner`, 카드 모서리: `card_corner`
+- 상태 칩·막대 색(관리 중/임박/지남): `colors.xml`의 `status_*`. 색만으로 구분하지 않게 항상 글자와 함께 씁니다.
+- 작은 칩 모양: `styles.xml`의 `Chip`, 진행률 막대: `ProgressBar` (테마의 `linearProgressIndicatorStyle`)
 - 그래프 색: `colors.xml`의 `chart_fuel` / `chart_maintenance` / `chart_tuning` (라이트·다크 각각). 색약 구분 검증을 거친 값이니 바꿀 때 주의하세요.
 
 ### 그래프 추가

@@ -79,6 +79,25 @@ public class VehicleStatsTest {
     }
 
     @Test
+    public void summarize_byYear_onlyCountsThatYear() {
+        List<Entry> entries = Arrays.asList(
+                TestData.fuel("2025-12-20", 1000, 40, 70000),
+                TestData.fuel("2026-01-05", 1500, 40, 80000),
+                TestData.maintenance("2026-03-06", 1800, "와이퍼", 30000),
+                TestData.fuel("2026-04-05", 2000, 40, 90000));
+        VehicleStats.Summary y2026 = VehicleStats.summarize(TestData.vehicle(5000), entries, "2026");
+        assertEquals(200000, y2026.totalCost());
+        assertEquals(500, y2026.distanceSinceFirstFuelKm, 0); // 그해 첫 주유 1,500 → 그해 마지막 기록 2,000
+        assertEquals(12.5, y2026.averageEfficiency, 0.0001);  // 그해 안의 구간만: 500km / 40L
+
+        VehicleStats.Summary all = VehicleStats.summarize(TestData.vehicle(5000), entries, null);
+        assertEquals(270000, all.totalCost());
+        assertEquals(4000, all.distanceSinceFirstFuelKm, 0); // 전체는 차량 현재 주행거리까지
+
+        assertEquals(Arrays.asList("2026", "2025"), VehicleStats.yearsWithRecords(entries));
+    }
+
+    @Test
     public void normalize_groupsEngineOilSpellings() {
         assertEquals(MaintenanceItems.ENGINE_OIL, MaintenanceItems.normalize("엔진오일 교체"));
         assertEquals(MaintenanceItems.ENGINE_OIL, MaintenanceItems.normalize("오일필터"));
