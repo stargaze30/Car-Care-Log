@@ -21,6 +21,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    sourceSets {
+        // MigrationTest가 옛 DB 구조(app/schemas/*.json)를 읽을 수 있게 테스트 APK에 넣습니다.
+        getByName("androidTest").assets.srcDir("$projectDir/schemas")
+    }
+
     buildFeatures {
         // XML 레이아웃마다 Binding 클래스가 생겨 findViewById 없이 화면 요소를 쓸 수 있습니다.
         viewBinding = true
@@ -45,4 +50,5 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.room.testing)
 }

@@ -42,6 +42,22 @@ public class ValidationTest {
     }
 
     @Test
+    public void modelYear_zeroMeansUnknown_otherwiseRealisticRange() {
+        assertEquals(0, Validation.modelYear(0));
+        assertEquals(2023, Validation.modelYear(2023));
+        assertThrows(IllegalArgumentException.class, () -> Validation.modelYear(1800));
+        assertThrows(IllegalArgumentException.class, () -> Validation.modelYear(java.time.LocalDate.now().getYear() + 2));
+    }
+
+    @Test
+    public void everyBrandWithModelSuggestions_existsInCatalog() {
+        for (String brand : VehicleModels.brandsWithModels()) {
+            org.junit.Assert.assertTrue(brand, Catalog.BRANDS.contains(brand));
+        }
+        assertEquals(0, VehicleModels.forBrand("ferrari").length); // 목록이 없으면 직접 입력
+    }
+
+    @Test
     public void entry_allowsBlankPlaceAndAddressForEveryLocationType() {
         for (RecordType type : RecordType.values()) {
             Entry e = validEntry(type);

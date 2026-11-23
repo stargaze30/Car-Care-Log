@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    차량 정보 입력 칸 묶음. 첫 실행 등록 화면(fragment_onboarding.xml)과
+    차량 수정 창(vehicle_editor.xml)이 <include>로 함께 씁니다. 코드: ui/editor/VehicleForm.java
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView style="@style/Label" android:text="브랜드" />
+    <Spinner android:id="@+id/vehicleBrand" style="@style/Field" android:contentDescription="브랜드" />
+
+    <TextView style="@style/Label" android:text="차종 · 필수" />
+    <AutoCompleteTextView
+        android:id="@+id/vehicleModel"
+        style="@style/Field"
+        android:contentDescription="차종"
+        android:hint="예: 아반떼, 3시리즈 · 목록에 없으면 직접 입력"
+        android:inputType="textCapWords"
+        android:maxLength="120" />
+
+    <TextView style="@style/Label" android:text="연식" />
+    <Spinner android:id="@+id/vehicleYear" style="@style/Field" android:contentDescription="연식" />
+
+    <TextView style="@style/Label" android:text="차량 별명 · 선택" />
+    <EditText
+        android:id="@+id/vehicleName"
+        style="@style/Field"
+        android:contentDescription="차량 별명"
+        android:hint="비우면 차종 이름으로 저장돼요"
+        android:inputType="textCapWords"
+        android:maxLength="80" />
+
+    <TextView style="@style/Label" android:text="현재 누적 주행거리 (km) · 필수" />
+    <EditText
+        android:id="@+id/vehicleOdometer"
+        style="@style/Field"
+        android:contentDescription="현재 누적 주행거리"
+        android:hint="계기판의 총 주행거리. 예: 12000"
+        android:inputType="numberDecimal" />
+
+    <TextView style="@style/Label" android:text="등록일 · 선택" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <!-- 누르면 달력이 열립니다 (DateFields) -->
+        <EditText
+            android:id="@+id/vehicleDate"
+            style="@style/Field"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:contentDescription="등록일"
+            android:hint="선택 안 함"
+            android:inputType="none" />
+        <Button android:id="@+id/vehicleDateClear" style="@style/Button.Link" android:text="지우기" />
+    </LinearLayout>
+
+    <TextView android:id="@+id/vehicleError" style="@style/FormError" />
+</LinearLayout>

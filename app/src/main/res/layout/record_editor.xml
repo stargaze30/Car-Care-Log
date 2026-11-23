@@ -13,8 +13,9 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView style="@style/Label" android:text="날짜 · 필수 (YYYY-MM-DD)" />
-        <EditText android:id="@+id/date" style="@style/Field" android:contentDescription="기록 날짜" android:inputType="date" android:maxLength="10" />
+        <!-- 누르면 달력이 열립니다 (DateFields) -->
+        <TextView style="@style/Label" android:text="날짜 · 필수" />
+        <EditText android:id="@+id/date" style="@style/Field" android:contentDescription="기록 날짜" android:inputType="none" />
 
         <TextView android:id="@+id/odometerLabel" style="@style/Label" android:text="누적 주행거리 · 필수 (km)" />
         <EditText android:id="@+id/odometer" style="@style/Field" android:contentDescription="누적 주행거리" android:inputType="numberDecimal" />

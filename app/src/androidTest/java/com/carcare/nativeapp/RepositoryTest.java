@@ -1,6 +1,7 @@
 package com.carcare.nativeapp;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -35,6 +36,18 @@ public class RepositoryTest {
         db = CarDatabase.inMemory(context);
         repo = new CarRepository(db);
         repo.initialize();
+        repo.saveVehicle(vehicle("M340i", 18420), true);
+    }
+
+    /** 테스트용 차량. 앱의 첫 실행 등록 화면에서 저장하는 것과 같은 방식. */
+    static Vehicle vehicle(String model, double odometer) {
+        Vehicle v = new Vehicle();
+        v.id = Ids.newId();
+        v.name = model;
+        v.model = model;
+        v.logo = "bmw";
+        v.odometer = odometer;
+        return v;
     }
 
     @After
@@ -57,12 +70,32 @@ public class RepositoryTest {
     }
 
     @Test
-    public void firstRun_createsDefaultVehicleAndRules() {
-        GarageSnapshot g = repo.snapshot();
-        assertEquals(1, g.vehicles.size());
-        assertEquals(16, g.rules.size());
-        repo.initialize(); // 두 번 불러도 중복 생성 안 함
-        assertEquals(1, repo.snapshot().vehicles.size());
+    public void firstRun_hasNoVehicle_untilUserRegistersOne() {
+        CarDatabase empty = CarDatabase.inMemory(ApplicationProvider.getApplicationContext());
+        try {
+            CarRepository fresh = new CarRepository(empty);
+            fresh.initialize();
+            fresh.initialize(); // 두 번 불러도 문제 없음
+            assertFalse(fresh.hasVehicle());
+
+            Vehicle v = vehicle("아반떼", 12000);
+            v.modelYear = 2023;
+            fresh.saveVehicle(v, true);
+            GarageSnapshot g = fresh.snapshot();
+            assertTrue(fresh.hasVehicle());
+            assertEquals(v.id, g.vehicle.id);
+            assertEquals(2023, g.vehicle.modelYear);
+            assertEquals(16, g.rules.size()); // 기본 교체 주기
+        } finally {
+            empty.close();
+        }
+    }
+
+    @Test
+    public void invalidModelYear_isRejected() {
+        Vehicle v = vehicle("아반떼", 0);
+        v.modelYear = 1800;
+        assertThrows(IllegalArgumentException.class, () -> repo.saveVehicle(v, true));
     }
 
     @Test
@@ -110,9 +143,7 @@ public class RepositoryTest {
         String first = repo.snapshot().vehicle.id;
         assertThrows(IllegalArgumentException.class, () -> repo.removeVehicle(first));
 
-        Vehicle second = new Vehicle();
-        second.id = Ids.newId();
-        second.name = "두 번째";
+        Vehicle second = vehicle("두 번째", 0);
         repo.saveVehicle(second, true);
         assertEquals(second.id, repo.snapshot().vehicle.id);
 
@@ -122,12 +153,16 @@ public class RepositoryTest {
 
     @Test
     public void wholeJsonBackup_roundTrips() throws JSONException {
+        Vehicle current = repo.snapshot().vehicle;
+        current.modelYear = 2023;
+        repo.saveVehicle(current, false);
         for (RecordType type : RecordType.values()) repo.saveEntry(entry(type));
         String exported = BackupCodec.exportJson(repo);
         List<Entry> before = repo.snapshot().entries;
 
         BackupCodec.apply(repo, BackupCodec.parse(exported));
         GarageSnapshot after = repo.snapshot();
+        assertEquals(2023, after.vehicle.modelYear);
         assertEquals(before.size(), after.entries.size());
         for (Entry e : before) {
             Entry restored = after.findEntry(e.id);

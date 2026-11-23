@@ -9,20 +9,15 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentManager;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.databinding.VehicleEditorBinding;
-import com.carcare.nativeapp.domain.Catalog;
-import com.carcare.nativeapp.domain.Ids;
-import com.carcare.nativeapp.domain.Validation;
-import com.carcare.nativeapp.ui.common.Format;
-import com.carcare.nativeapp.ui.common.Ui;
 
-/** 차량 추가/수정 창. 레이아웃: vehicle_editor.xml */
+/** 차량 추가/수정 창. 입력 칸은 VehicleForm(vehicle_form.xml)과 첫 실행 등록 화면이 공유합니다. */
 public class VehicleEditorDialog extends EditorDialog {
     public static final String TAG = "vehicle-editor";
     private static final String ARG_VEHICLE_ID = "vehicleId";
 
     /** 수정 중인 차량. 새 차량이면 null. */
     @Nullable private Vehicle previous;
-    private VehicleEditorBinding form;
+    private VehicleForm form;
 
     /** vehicleId가 null이면 새 차량 추가. */
     public static void open(FragmentManager fm, @Nullable String vehicleId) {
@@ -46,39 +41,20 @@ public class VehicleEditorDialog extends EditorDialog {
 
     @Override
     protected View createForm(LayoutInflater inflater) {
-        form = VehicleEditorBinding.inflate(inflater);
-        Ui.setOptions(form.vehicleLogo, Catalog.BRANDS.labels(),
-                previous == null ? 0 : Catalog.BRANDS.indexOf(previous.logo));
-        if (previous == null) {
-            form.vehicleOdometer.setText("0");
-        } else {
-            form.vehicleName.setText(previous.name);
-            form.vehicleModel.setText(previous.model);
-            form.vehicleOdometer.setText(Format.plain(previous.odometer));
-            form.vehicleDate.setText(previous.registrationDate);
-        }
-        return form.getRoot();
+        VehicleEditorBinding binding = VehicleEditorBinding.inflate(inflater);
+        form = new VehicleForm(binding.form, getChildFragmentManager());
+        form.fill(previous);
+        return binding.getRoot();
     }
 
     @Override
     protected TextView errorView() {
-        return form.vehicleError;
+        return form.errorView();
     }
 
     @Override
     protected SaveAction readForm() {
-        Vehicle v = new Vehicle();
-        v.id = previous == null ? Ids.newId() : previous.id;
-        v.name = Validation.required(Ui.text(form.vehicleName), "차량명");
-        v.model = Ui.text(form.vehicleModel);
-        v.logo = Catalog.BRANDS.keyAt(form.vehicleLogo.getSelectedItemPosition());
-        v.odometer = Validation.number(Ui.text(form.vehicleOdometer), "주행거리", false);
-        v.registrationDate = Ui.text(form.vehicleDate);
-        if (!v.registrationDate.isEmpty()) Validation.date(v.registrationDate);
-        if (previous != null) {
-            v.unit = previous.unit;
-            v.theme = previous.theme;
-        }
+        Vehicle v = form.read(previous);
         boolean isNew = previous == null;
         return (onSaved, onError) -> viewModel.saveVehicle(v, isNew, onSaved, onError);
     }

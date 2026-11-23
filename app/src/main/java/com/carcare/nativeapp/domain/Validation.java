@@ -125,7 +125,19 @@ public final class Validation {
     public static void vehicle(Vehicle v) {
         v.name = required(v.name, "차량명");
         checkNumber(v.odometer, "주행거리", false);
+        modelYear(v.modelYear);
         if (!v.registrationDate.isEmpty()) date(v.registrationDate);
+    }
+
+    public static final int OLDEST_MODEL_YEAR = 1950;
+
+    /** 연식: 0(입력 안 함) 또는 1950 ~ 내년. */
+    public static int modelYear(int year) {
+        int newest = LocalDate.now().getYear() + 1;
+        if (year != 0 && (year < OLDEST_MODEL_YEAR || year > newest)) {
+            throw new IllegalArgumentException("연식을 확인해 주세요.");
+        }
+        return year;
     }
 
     /** 교체 주기 저장 전 검사. 항목 이름은 같은 소모품끼리 묶이도록 정규화합니다. */

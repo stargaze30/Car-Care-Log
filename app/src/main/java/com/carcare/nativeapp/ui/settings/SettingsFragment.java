@@ -8,7 +8,8 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
-import com.carcare.nativeapp.data.backup.BackupCodec;
+import com.carcare.nativeapp.ui.common.BackupPrompts;
+import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
@@ -53,7 +54,7 @@ public class SettingsFragment extends GarageFragment {
 
     @Override
     protected void render(@NonNull GarageSnapshot g) {
-        b.vehicleSummary.setText(g.vehicle.name + " · " + g.vehicle.model);
+        b.vehicleSummary.setText(g.vehicle.name + "\n" + Format.vehicleDescription(g.vehicle));
         b.unitSpinner.setSelection(Catalog.DISTANCE_UNITS.indexOf(g.prefs.unit));
         b.themeSpinner.setSelection(Catalog.THEMES.indexOf(g.prefs.theme));
         Ui.visible(b.deleteVehicle, g.vehicles.size() > 1);
@@ -118,15 +119,8 @@ public class SettingsFragment extends GarageFragment {
         if (uri == null) return;
         viewModel.readBackup(uri, plan -> {
             if (!isAdded()) return;
-            String message = plan.replacesAllVehicles
-                    ? "현재 기록 전체를 백업의 " + plan.vehicles.size() + "대 차량으로 교체합니다. 기존 기록을 먼저 내보냈는지 확인해 주세요."
-                    : "기존 기록을 유지하고 새 차량으로 가져옵니다.";
-            Ui.confirm(requireContext(), "JSON 백업 가져오기", message, "가져오기", () -> importBackup(plan));
+            BackupPrompts.confirmImport(requireContext(), plan, true, () -> viewModel.importBackup(plan));
         });
-    }
-
-    private void importBackup(BackupCodec.ImportPlan plan) {
-        viewModel.importBackup(plan);
     }
 
     @Override

@@ -6,7 +6,6 @@ import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.FragmentHomeBinding;
-import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.DueCalculator;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.RecordType;
@@ -44,8 +43,7 @@ public class HomeFragment extends GarageFragment {
         Format f = Format.of(g);
 
         b.vehicleName.setText(g.vehicle.name);
-        b.vehicleModel.setText(g.vehicle.model);
-        b.vehicleBrand.setText(Catalog.BRANDS.labelOf(g.vehicle.logo));
+        b.vehicleDescription.setText(Format.vehicleDescription(g.vehicle));
         b.odometer.setText(f.distance(VehicleStats.currentOdometer(g.vehicle, g.entries)));
 
         String thisMonth = Ids.today().substring(0, 7);

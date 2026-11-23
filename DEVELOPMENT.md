@@ -8,6 +8,7 @@ app/src/main/java/com/carcare/nativeapp/
 ├── domain/                      ★ 화면과 무관한 규칙·계산 (JVM 단위 테스트 가능)
 │   ├── RecordType.java          기록 종류(주유·정비·…)와 종류별 입력 칸 여부
 │   ├── Catalog.java             선택지 목록 (유종, 브랜드, 증상 분류, 테마 …)
+│   ├── VehicleModels.java       브랜드별 대표 차종 (자동완성)
 │   ├── Validation.java          입력값 검사 + 한국어 오류 메시지
 │   ├── MaintenanceItems.java    정비 항목 이름, 기본 교체 주기
 │   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산
@@ -23,15 +24,17 @@ app/src/main/java/com/carcare/nativeapp/
 └── ui/                          ★ 화면
     ├── MainActivity.java        하단 탭 전환, 테마만 담당
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
-    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, View 도우미
+    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), View 도우미
+    ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
-    └── editor/                  입력창 (기록, 차량, 교체 주기)
+    └── editor/                  입력창 (기록, 차량, 교체 주기). VehicleForm은 등록 화면과 공용
 
 app/src/main/res/layout/
 ├── activity_main.xml            앱 틀
 ├── fragment_*.xml               탭 화면 하나씩
 ├── item_*.xml                   목록에 반복되는 카드
-└── *_editor.xml                 입력창 폼
+├── *_editor.xml                 입력창 폼
+└── vehicle_form.xml             차량 입력 칸 (등록 화면·수정 창이 include로 공유)
 ```
 
 ## 데이터 흐름
@@ -62,7 +65,12 @@ app/src/main/res/layout/
 > ⚠️ Migration 없이 version만 올리거나, version을 안 올리고 필드만 추가하면 기존 사용자 앱이 실행 중 종료됩니다.
 
 ### 선택지 추가 (예: 브랜드)
-`domain/Catalog.java`의 목록 끝에 `new Choice("key", "표시 이름")` 한 줄. key는 DB에 저장되므로 한 번 정하면 바꾸지 마세요.
+`domain/Catalog.java`의 목록에 `new Choice("key", "표시 이름")` 한 줄. key는 DB에 저장되므로 한 번 정하면 바꾸지 마세요.
+그 브랜드의 차종 자동완성은 `domain/VehicleModels.java`에 `put("key", "차종1", "차종2", …)`.
+
+### 날짜 입력 칸 추가
+XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields.attach(칸, FragmentManager, "제목")`.
+입력창(DialogFragment) 안이면 `getChildFragmentManager()`를 넘기세요.
 
 ### 새 탭 추가
 1. `res/layout/fragment_새탭.xml`
@@ -71,6 +79,15 @@ app/src/main/res/layout/
 
 ### 새 저장 작업 추가
 `CarRepository`에 메서드 → `GarageViewModel`에 같은 이름의 메서드(`change(...)` 사용) → 화면에서 호출.
+
+## DB 버전 기록
+
+| 버전 | 변경 | Migration |
+|---|---|---|
+| 1 | 최초 (vehicles, entries, rules, preferences) | — |
+| 2 | vehicles.modelYear (연식) 추가 | `MIGRATION_1_2` |
+
+DB 버전을 올리면 이 표와 `androidTest/MigrationTest`에 한 줄씩 추가하세요.
 
 ## 빌드·테스트
 
@@ -84,7 +101,7 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 ```
 
 - 단위 테스트: `app/src/test/` — domain, backup
-- 기기 테스트: `app/src/androidTest/` — **메모리 DB를 쓰므로 실제 휴대폰에서 돌려도 기록이 지워지지 않습니다.**
+- 기기 테스트: `app/src/androidTest/` — **메모리 DB를 쓰므로 실제 휴대폰에서 돌려도 기록이 지워지지 않습니다.** `MigrationTest`는 옛 DB → 새 DB 업그레이드를 검사합니다.
 
 ## 버전 정보
 

@@ -2,6 +2,7 @@ package com.carcare.nativeapp.ui;
 
 import android.content.res.Configuration;
 import android.os.Bundle;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
@@ -18,6 +19,7 @@ import com.carcare.nativeapp.ui.common.Ui;
 import com.carcare.nativeapp.ui.editor.Pickers;
 import com.carcare.nativeapp.ui.history.HistoryFragment;
 import com.carcare.nativeapp.ui.home.HomeFragment;
+import com.carcare.nativeapp.ui.onboarding.OnboardingFragment;
 import com.carcare.nativeapp.ui.settings.SettingsFragment;
 import com.carcare.nativeapp.ui.stats.StatsFragment;
 
@@ -42,8 +44,11 @@ public class MainActivity extends AppCompatActivity {
             showTab(item.getItemId());
             return true;
         });
-        if (savedInstanceState == null) showTab(R.id.tab_home);
+        setMainChromeVisible(false); // 데이터를 읽기 전까지 탭 메뉴 숨김
 
+        viewModel.needsSetup().observe(this, needsSetup -> {
+            if (Boolean.TRUE.equals(needsSetup)) showOnboarding();
+        });
         viewModel.garage().observe(this, this::onGarageChanged);
         viewModel.errors().observe(this, event -> {
             String message = event.consume();
@@ -66,11 +71,40 @@ public class MainActivity extends AppCompatActivity {
                 .commit();
     }
 
+    @Nullable
+    private Fragment currentScreen() {
+        return getSupportFragmentManager().findFragmentById(R.id.tabContainer);
+    }
+
+    /** 등록된 차량이 없을 때: 탭 메뉴를 숨기고 차량 등록 화면만 보여줍니다. */
+    private void showOnboarding() {
+        Ui.visible(binding.loading, false);
+        setMainChromeVisible(false);
+        if (!(currentScreen() instanceof OnboardingFragment)) {
+            getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.tabContainer, new OnboardingFragment(), "onboarding")
+                    .commit();
+        }
+    }
+
     private void onGarageChanged(GarageSnapshot garage) {
         if (garage == null) return;
         Ui.visible(binding.loading, false);
+        setMainChromeVisible(true);
         binding.vehiclePicker.setText(garage.vehicle.name + " ▾");
+        // 첫 데이터를 받았거나 차량 등록을 막 마쳤으면 홈 탭으로
+        Fragment current = currentScreen();
+        if (current == null || current instanceof OnboardingFragment) {
+            showTab(R.id.tab_home);
+            binding.navigation.getMenu().findItem(R.id.tab_home).setChecked(true);
+        }
         applyTheme(garage.prefs.theme);
+    }
+
+    /** 하단 탭 메뉴와 차량 선택 버튼. */
+    private void setMainChromeVisible(boolean visible) {
+        Ui.visible(binding.navigation, visible);
+        Ui.visible(binding.vehiclePicker, visible);
     }
 
     /** 테마가 바뀌면 AppCompat이 Activity를 다시 만들어 색을 적용합니다(데이터는 ViewModel에 남아 있음). */

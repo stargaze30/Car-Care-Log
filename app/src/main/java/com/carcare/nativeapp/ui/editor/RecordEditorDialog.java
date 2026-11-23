@@ -19,6 +19,7 @@ import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Validation;
 import com.carcare.nativeapp.domain.VehicleStats;
 import com.carcare.nativeapp.ui.GarageViewModel;
+import com.carcare.nativeapp.ui.common.DateFields;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
 
@@ -93,6 +94,7 @@ public class RecordEditorDialog extends EditorDialog {
     private void configureFields() {
         boolean fuel = type == RecordType.FUEL;
 
+        DateFields.attach(form.date, getChildFragmentManager(), type.label + " 날짜");
         form.odometerLabel.setText("누적 주행거리 · 필수 (" + format.unit() + ")");
         Ui.visible(form.odometerLabel, type.tracksOdometer());
         Ui.visible(form.odometer, type.tracksOdometer());

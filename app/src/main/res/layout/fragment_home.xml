@@ -16,8 +16,7 @@
         <!-- 차량 카드 -->
         <LinearLayout style="@style/Card">
             <TextView android:id="@+id/vehicleName" style="@style/Text" android:textSize="24sp" android:textStyle="bold" />
-            <TextView android:id="@+id/vehicleModel" style="@style/Text.Body" />
-            <TextView android:id="@+id/vehicleBrand" style="@style/Text.Caption" />
+            <TextView android:id="@+id/vehicleDescription" style="@style/Text.Body" />
             <TextView android:id="@+id/odometer" style="@style/Text.Figure" android:textSize="30sp" />
             <Button android:id="@+id/recordOdometer" style="@style/Button.Secondary" android:text="주행거리 기록" />
         </LinearLayout>

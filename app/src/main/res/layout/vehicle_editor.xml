@@ -1,30 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 차량 정보 입력창. 코드: ui/editor/VehicleEditorDialog.java -->
+<!-- 차량 추가/수정 창. 입력 칸은 vehicle_form.xml. 코드: ui/editor/VehicleEditorDialog.java -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
-    <LinearLayout
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:padding="20dp">
-
-        <TextView style="@style/Label" android:text="차량명 · 필수" />
-        <EditText android:id="@+id/vehicleName" style="@style/Field" android:contentDescription="차량명" android:inputType="textCapWords" android:maxLength="80" />
-
-        <TextView style="@style/Label" android:text="모델 · 선택" />
-        <EditText android:id="@+id/vehicleModel" style="@style/Field" android:contentDescription="모델" android:inputType="textCapWords" android:maxLength="120" />
-
-        <TextView style="@style/Label" android:text="브랜드" />
-        <Spinner android:id="@+id/vehicleLogo" style="@style/Field" android:contentDescription="브랜드" />
-
-        <TextView style="@style/Label" android:text="현재 주행거리 (km)" />
-        <EditText android:id="@+id/vehicleOdometer" style="@style/Field" android:contentDescription="현재 주행거리" android:inputType="numberDecimal" />
-
-        <TextView style="@style/Label" android:text="등록일 · 선택 (YYYY-MM-DD)" />
-        <EditText android:id="@+id/vehicleDate" style="@style/Field" android:contentDescription="등록일" android:inputType="date" android:maxLength="10" />
-
-        <TextView android:id="@+id/vehicleError" style="@style/FormError" />
-    </LinearLayout>
+        <include android:id="@+id/form" layout="@layout/vehicle_form" />
+    </FrameLayout>
 </ScrollView>

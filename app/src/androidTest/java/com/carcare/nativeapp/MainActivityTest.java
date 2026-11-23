@@ -9,7 +9,9 @@ import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -17,8 +19,10 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.view.View;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.espresso.NoMatchingViewException;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.carcare.nativeapp.data.CarDatabase;
 import com.carcare.nativeapp.data.CarRepository;
@@ -26,6 +30,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.ui.MainActivity;
 import java.util.Arrays;
 import java.util.List;
+import org.hamcrest.Matcher;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -43,6 +48,34 @@ public class MainActivityTest {
         CarCareApp.from(context).useRepositoryForTest(repo);
     }
 
+    /** 첫 실행 등록을 건너뛰고 차량이 이미 있는 상태로 시작합니다. */
+    private void registerTestVehicle() {
+        repo.initialize();
+        repo.saveVehicle(RepositoryTest.vehicle("M340i", 18420), true);
+    }
+
+    @Test
+    public void firstRun_showsRegistration_thenHome() {
+        try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
+            waitFor(withText("내 차를 등록해 주세요"));
+            onView(withId(R.id.navigation)).check(matches(not(isDisplayed())));
+
+            // 차종을 비우면 저장되지 않음
+            onView(withId(R.id.start)).perform(scrollTo(), click());
+            onView(withId(R.id.vehicleError)).check(matches(withText(containsString("차종"))));
+
+            // 자동완성 목록에 없는 이름을 써서 드롭다운이 버튼을 가리지 않게 합니다.
+            onView(withId(R.id.vehicleModel)).perform(scrollTo(), replaceText("테스트카"));
+            onView(withId(R.id.vehicleOdometer)).perform(scrollTo(), replaceText("12000"));
+            onView(withId(R.id.start)).perform(scrollTo(), click());
+
+            waitFor(withText("오늘도, 좋은 드라이브."));
+            onView(withId(R.id.navigation)).check(matches(isDisplayed()));
+            onView(withId(R.id.vehicleDescription)).check(matches(withText("현대 테스트카")));
+            assertEquals("테스트카", repo.snapshot().vehicle.name); // 별명을 비우면 차종 이름
+        }
+    }
+
     @Test
     public void appHasNoInternetPermission() throws Exception {
         PackageInfo info = context.getPackageManager()
@@ -52,7 +85,8 @@ public class MainActivityTest {
     }
 
     @Test
-    public void launchesStraightToHome_andTabsSwitch() {
+    public void existingVehicle_opensHome_andTabsSwitch() {
+        registerTestVehicle();
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             waitUntilLoaded();
             onView(withText("오늘도, 좋은 드라이브.")).check(matches(isDisplayed()));
@@ -69,6 +103,7 @@ public class MainActivityTest {
 
     @Test
     public void fuelRecord_savesWithBlankLocation_andZeroLitersKeepsFormOpen() throws Exception {
+        registerTestVehicle();
         try (ActivityScenario<MainActivity> ignored = ActivityScenario.launch(MainActivity.class)) {
             waitUntilLoaded();
 
@@ -93,18 +128,21 @@ public class MainActivityTest {
 
     /** 첫 화면이 DB를 다 읽을 때까지(차량 이름이 버튼에 나올 때까지) 기다립니다. */
     private void waitUntilLoaded() {
+        waitFor(allOf(withId(R.id.vehiclePicker), withText(containsString("M340i"))));
+    }
+
+    /** 화면에 나타날 때까지 최대 10초 기다립니다. (DB 작업이 백그라운드라 Espresso가 자동으로 기다리지 못함) */
+    private void waitFor(Matcher<View> view) {
         long deadline = System.currentTimeMillis() + 10_000;
-        AssertionError last = null;
-        while (System.currentTimeMillis() < deadline) {
+        while (true) {
             try {
-                onView(withId(R.id.vehiclePicker)).check(matches(withText(containsString("M340i"))));
+                onView(view).check(matches(isDisplayed()));
                 return;
-            } catch (AssertionError e) {
-                last = e;
+            } catch (AssertionError | NoMatchingViewException e) {
+                if (System.currentTimeMillis() > deadline) throw e;
                 sleep();
             }
         }
-        throw last;
     }
 
     private List<Entry> waitForEntries(int count) {

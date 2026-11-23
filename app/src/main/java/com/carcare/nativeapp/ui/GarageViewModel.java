@@ -36,6 +36,7 @@ public class GarageViewModel extends AndroidViewModel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final MutableLiveData<GarageSnapshot> garage = new MutableLiveData<>();
     private final MutableLiveData<Event<String>> errors = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> needsSetup = new MutableLiveData<>(false);
 
     /** 기록 탭의 필터·검색어. 탭을 옮겨도 유지됩니다. */
     public String historyFilter = ALL_TYPES;
@@ -51,12 +52,23 @@ public class GarageViewModel extends AndroidViewModel {
         io = app.io();
         run(() -> {
             repo.initialize();
-            return repo.snapshot();
-        }, garage::setValue, null);
+            return repo.hasVehicle() ? repo.snapshot() : null;
+        }, snapshot -> {
+            if (snapshot == null) needsSetup.setValue(true);
+            else publish(snapshot);
+        }, null);
     }
 
     /** 현재 데이터. 저장이 끝날 때마다 새 값이 들어옵니다. */
     public LiveData<GarageSnapshot> garage() { return garage; }
+
+    /** true면 등록된 차량이 없어 첫 실행 등록 화면을 보여줘야 합니다. */
+    public LiveData<Boolean> needsSetup() { return needsSetup; }
+
+    private void publish(GarageSnapshot snapshot) {
+        needsSetup.setValue(false);
+        garage.setValue(snapshot);
+    }
 
     /** 아직 불러오는 중이면 null. */
     @Nullable public GarageSnapshot current() { return garage.getValue(); }
@@ -136,7 +148,7 @@ public class GarageViewModel extends AndroidViewModel {
             work.run();
             return repo.snapshot();
         }, snapshot -> {
-            garage.setValue(snapshot);
+            publish(snapshot);
             if (onSuccess != null) onSuccess.run();
         }, onError);
     }

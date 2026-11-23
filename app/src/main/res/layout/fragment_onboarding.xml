@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 첫 실행 차량 등록 화면 (등록된 차량이 없을 때만). 코드: ui/onboarding/OnboardingFragment.java -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView style="@style/Text.Title" android:text="내 차를 등록해 주세요" />
+        <TextView
+            style="@style/Text.Caption"
+            android:layout_marginBottom="12dp"
+            android:text="기록은 이 기기에만 저장돼요. 나중에 설정에서 고치거나 차량을 더 추가할 수 있어요." />
+
+        <LinearLayout style="@style/Card">
+            <include android:id="@+id/form" layout="@layout/vehicle_form" />
+        </LinearLayout>
+
+        <Button android:id="@+id/start" style="@style/Button.Primary" android:text="시작하기" />
+
+        <TextView style="@style/Text.Section" android:layout_marginTop="28dp" android:text="쓰던 기록이 있나요?" />
+        <TextView style="@style/Text.Caption" android:text="설정에서 내보낸 JSON 백업이나 웹 버전 백업을 불러올 수 있어요." />
+        <Button android:id="@+id/restore" style="@style/Button.Secondary" android:text="JSON 백업에서 복원" />
+    </LinearLayout>
+</ScrollView>

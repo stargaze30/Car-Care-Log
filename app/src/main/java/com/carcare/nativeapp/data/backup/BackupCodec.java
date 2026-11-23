@@ -159,8 +159,11 @@ public final class BackupCodec {
         v.id = vehicleId;
         v.name = Validation.required(text(settings, "vehicleName", ""), "차량명");
         v.model = text(settings, "vehicleModel", "");
-        v.logo = text(settings, "selectedLogo", Catalog.DEFAULT_BRAND);
-        if (!Catalog.BRANDS.contains(v.logo)) v.logo = Catalog.DEFAULT_BRAND;
+        v.logo = text(settings, "selectedLogo", Catalog.UNKNOWN_BRAND);
+        if (!Catalog.BRANDS.contains(v.logo)) v.logo = Catalog.UNKNOWN_BRAND;
+        double year = numeric(settings, "vehicleModelYear", false, 0); // 앱 v2부터 내보냄
+        if (year != Math.rint(year)) throw new JSONException("연식을 확인해 주세요.");
+        v.modelYear = Validation.modelYear((int) year);
         v.registrationDate = text(settings, "vehicleRegistrationDate", "");
         if (!v.registrationDate.isEmpty()) Validation.date(v.registrationDate);
         v.odometer = numeric(settings, "currentOdometer", true, 0);
@@ -354,6 +357,7 @@ public final class BackupCodec {
                 .put("currency", "KRW")
                 .put("darkMode", v.theme);
         if (!v.registrationDate.isEmpty()) settings.put("vehicleRegistrationDate", v.registrationDate);
+        if (v.modelYear != 0) settings.put("vehicleModelYear", v.modelYear);
 
         JSONArray rules = new JSONArray();
         for (Rule r : dao.rules(v.id)) {

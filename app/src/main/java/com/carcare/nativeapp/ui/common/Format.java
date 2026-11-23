@@ -1,6 +1,8 @@
 package com.carcare.nativeapp.ui.common;
 
 import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.domain.Catalog;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
@@ -52,6 +54,16 @@ public final class Format {
     /** 예: "80,000원" */
     public static String money(long won) {
         return NumberFormat.getIntegerInstance(Locale.KOREA).format(won) + "원";
+    }
+
+    /** 예: "BMW M340i · 2023년식" (연식이 없으면 생략) */
+    public static String vehicleDescription(Vehicle v) {
+        String brand = Catalog.BRANDS.labelOf(v.logo);
+        String text;
+        if (v.model.isEmpty()) text = brand;
+        else if (v.model.toLowerCase(Locale.ROOT).startsWith(brand.toLowerCase(Locale.ROOT))) text = v.model; // "BMW M340i"처럼 이미 브랜드가 들어 있음
+        else text = brand + " " + v.model;
+        return v.modelYear == 0 ? text : text + " · " + v.modelYear + "년식";
     }
 
     /** 입력 칸에 넣을 값. 쉼표 없이, 불필요한 ".0" 없이. 예: 18420 */

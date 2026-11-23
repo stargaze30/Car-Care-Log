@@ -4,7 +4,6 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
-import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Validation;
@@ -30,25 +29,22 @@ public class CarRepository {
 
     public <T> T runInTransaction(Callable<T> work) { return db.runInTransaction(work); }
 
-    /** 처음 실행이면 기본 차량과 기본 교체 주기를 만듭니다. */
+    /**
+     * 처음 실행이면 설정 행만 만듭니다. 차량은 첫 실행 등록 화면(OnboardingFragment)에서
+     * 사용자가 직접 등록합니다.
+     */
     public void initialize() {
         db.runInTransaction(() -> {
-            if (dao.preferences() != null) return;
-            Vehicle vehicle = new Vehicle();
-            vehicle.id = Ids.newId();
-            vehicle.name = "M340i";
-            vehicle.model = "BMW M340i Pro LCI2";
-            vehicle.odometer = 18420;
-            dao.saveVehicle(vehicle);
-            for (Rule rule : MaintenanceItems.defaultRules(vehicle.id)) dao.saveRule(rule);
-
-            Preferences prefs = new Preferences();
-            prefs.currentVehicleId = vehicle.id;
-            dao.savePreferences(prefs);
+            if (dao.preferences() == null) dao.savePreferences(new Preferences());
         });
     }
 
-    /** 현재 선택된 차량 기준으로 화면용 데이터를 읽습니다. */
+    /** 등록된 차량이 한 대라도 있는지. 없으면 첫 실행 등록 화면을 보여줍니다. */
+    public boolean hasVehicle() {
+        return !dao.vehicles().isEmpty();
+    }
+
+    /** 현재 선택된 차량 기준으로 화면용 데이터를 읽습니다. 차량이 없으면 IllegalStateException. */
     public GarageSnapshot snapshot() {
         return db.runInTransaction(() -> {
             GarageSnapshot s = new GarageSnapshot();

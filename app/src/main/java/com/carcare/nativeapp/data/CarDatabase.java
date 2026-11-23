@@ -20,7 +20,7 @@ import com.carcare.nativeapp.data.entity.Vehicle;
  * </ol>
  * Migration 없이 version만 올리면 기존 사용자의 앱이 실행 중 종료됩니다.
  */
-@Database(entities = {Vehicle.class, Entry.class, Rule.class, Preferences.class}, version = 1, exportSchema = true)
+@Database(entities = {Vehicle.class, Entry.class, Rule.class, Preferences.class}, version = 2, exportSchema = true)
 public abstract class CarDatabase extends RoomDatabase {
     public static final String FILE_NAME = "car-care.db";
 

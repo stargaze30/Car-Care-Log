@@ -47,6 +47,24 @@ public class BackupCodecTest {
     }
 
     @Test
+    public void modelYearAndBrand_areRead_unknownBrandBecomesOther() throws JSONException {
+        String json = "{\"version\":1,\"settings\":{\"vehicleName\":\"A\",\"currentOdometer\":0,"
+                + "\"selectedLogo\":\"genesis\",\"vehicleModelYear\":2022},"
+                + "\"fuelRecords\":[],\"maintenanceRecords\":[],\"notes\":[]}";
+        BackupCodec.VehicleData data = BackupCodec.parse(json).vehicles.get(0);
+        assertEquals("genesis", data.vehicle.logo);
+        assertEquals(2022, data.vehicle.modelYear);
+
+        String unknown = json.replace("genesis", "spaceship").replace(",\"vehicleModelYear\":2022", "");
+        BackupCodec.VehicleData other = BackupCodec.parse(unknown).vehicles.get(0);
+        assertEquals("other", other.vehicle.logo);
+        assertEquals(0, other.vehicle.modelYear);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> BackupCodec.parse(json.replace("2022", "1800")));
+    }
+
+    @Test
     public void invalidBackups_areRejected() {
         assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":2,\"vehicles\":[]}"));
         assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":3,\"vehicles\":[]}"));
