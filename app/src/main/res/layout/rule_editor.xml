@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <TextView style="@style/Label" android:text="소모품 항목 · 필수" /><AutoCompleteTextView android:id="@+id/ruleItem" style="@style/Field" android:inputType="text" android:maxLength="200" />
+    <CheckBox android:id="@+id/ruleEnabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="교체 주기 사용" android:checked="true" />
+    <TextView style="@style/Label" android:text="거리 주기 (km) · 비우면 사용 안 함" /><EditText android:id="@+id/ruleKm" style="@style/Field" android:inputType="numberDecimal" />
+    <TextView style="@style/Label" android:text="기간 주기 (개월) · 비우면 사용 안 함" /><EditText android:id="@+id/ruleMonths" style="@style/Field" android:inputType="number" />
+    <TextView android:id="@+id/ruleError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#DC2626" android:accessibilityLiveRegion="polite" />
+</LinearLayout>

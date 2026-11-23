@@ -1,0 +1,30 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <TextView style="@style/Label" android:text="날짜 · 필수 (YYYY-MM-DD)" />
+        <EditText android:id="@+id/date" style="@style/Field" android:inputType="date" android:maxLength="10" android:contentDescription="기록 날짜" />
+        <TextView android:id="@+id/odometerLabel" style="@style/Label" android:text="누적 주행거리 · 필수 (km)" />
+        <EditText android:id="@+id/odometer" style="@style/Field" android:inputType="numberDecimal" android:contentDescription="누적 주행거리" />
+        <LinearLayout android:id="@+id/fuelFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Label" android:text="유종" /><Spinner android:id="@+id/fuelType" style="@style/Field" />
+            <TextView style="@style/Label" android:text="주유량 · 필수 (L)" /><EditText android:id="@+id/liters" style="@style/Field" android:inputType="numberDecimal" />
+        </LinearLayout>
+        <TextView android:id="@+id/itemLabel" style="@style/Label" android:text="항목 · 필수" />
+        <AutoCompleteTextView android:id="@+id/item" style="@style/Field" android:inputType="textCapSentences" android:maxLength="200" />
+        <TextView android:id="@+id/costLabel" style="@style/Label" android:text="비용 · 필수 (원)" />
+        <EditText android:id="@+id/cost" style="@style/Field" android:inputType="number" />
+        <LinearLayout android:id="@+id/symptomFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView style="@style/Label" android:text="증상 분류" /><Spinner android:id="@+id/category" style="@style/Field" />
+            <TextView style="@style/Label" android:text="심각도" /><Spinner android:id="@+id/severity" style="@style/Field" />
+            <CheckBox android:id="@+id/resolved" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="해결됨" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/locationFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/placeLabel" style="@style/Label" android:text="장소명 · 선택" />
+            <EditText android:id="@+id/place" style="@style/Field" android:inputType="textPostalAddress" android:hint="직접 입력 · 비워도 저장돼요" android:maxLength="200" />
+            <TextView style="@style/Label" android:text="주소 · 선택" />
+            <EditText android:id="@+id/address" style="@style/Field" android:inputType="textPostalAddress" android:hint="직접 입력 · 비워도 저장돼요" android:maxLength="500" />
+        </LinearLayout>
+        <TextView android:id="@+id/memoLabel" style="@style/Label" android:text="메모 · 선택" />
+        <EditText android:id="@+id/memo" style="@style/Field" android:inputType="textMultiLine|textCapSentences" android:singleLine="false" android:minLines="3" android:gravity="top" android:maxLength="10000" />
+        <TextView android:id="@+id/formError" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#DC2626" android:accessibilityLiveRegion="polite" />
+    </LinearLayout>
+</ScrollView>
