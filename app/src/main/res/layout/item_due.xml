@@ -14,12 +14,12 @@
             style="@style/Text.CardTitle"
             android:layout_width="0dp"
             android:layout_weight="1" />
-        <!-- 관리 중 / 교체 임박 / 교체 시기 지남 / 정비 기록 없음 / 사용 안 함 -->
+        <!-- 관리 중 / 교체 임박 / 교체 시기 지남 / 정비 기록 없음 / 주기 없음 / 사용 안 함 -->
         <TextView android:id="@+id/status" style="@style/Chip" android:layout_marginStart="8dp" />
     </LinearLayout>
 
     <include android:id="@+id/distance" layout="@layout/item_due_basis" />
     <include android:id="@+id/time" layout="@layout/item_due_basis" />
 
-    <Button android:id="@+id/edit" style="@style/Button.Link" android:text="교체 주기 수정" />
+    <Button android:id="@+id/edit" style="@style/Button.Link" android:text="수정" />
 </LinearLayout>

@@ -8,10 +8,10 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <TextView style="@style/Label" android:text="브랜드" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="브랜드" />
     <Spinner android:id="@+id/vehicleBrand" style="@style/Field" android:contentDescription="브랜드" />
 
-    <TextView style="@style/Label" android:text="차종 · 필수" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="차종 · 필수" />
     <AutoCompleteTextView
         android:id="@+id/vehicleModel"
         style="@style/Field"
@@ -20,10 +20,10 @@
         android:inputType="textCapWords"
         android:maxLength="120" />
 
-    <TextView style="@style/Label" android:text="연식" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="연식" />
     <Spinner android:id="@+id/vehicleYear" style="@style/Field" android:contentDescription="연식" />
 
-    <TextView style="@style/Label" android:text="차량 별명 · 선택" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="차량 별명 · 선택" />
     <EditText
         android:id="@+id/vehicleName"
         style="@style/Field"
@@ -32,7 +32,7 @@
         android:inputType="textCapWords"
         android:maxLength="80" />
 
-    <TextView style="@style/Label" android:text="현재 누적 주행거리 (km) · 필수" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="현재 누적 주행거리 (km) · 필수" />
     <EditText
         android:id="@+id/vehicleOdometer"
         style="@style/Field"
@@ -40,7 +40,7 @@
         android:hint="계기판의 총 주행거리. 예: 12000"
         android:inputType="numberDecimal" />
 
-    <TextView style="@style/Label" android:text="등록일 · 선택" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="등록일 · 선택" />
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

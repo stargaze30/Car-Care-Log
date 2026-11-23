@@ -3,4 +3,6 @@
     <dimen name="window_corner">8dp</dimen>
     <!-- 화면 안 카드의 모서리 둥글기 -->
     <dimen name="card_corner">16dp</dimen>
+    <!-- 버튼 모서리 둥글기 -->
+    <dimen name="button_corner">8dp</dimen>
 </resources>

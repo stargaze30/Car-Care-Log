@@ -22,12 +22,12 @@
             android:layout_height="wrap_content"
             android:textColor="@color/muted"
             android:textSize="14sp" />
-        <!-- 거리·기간 중 먼저 다가오는 쪽에만 보입니다 -->
+        <!-- 거리·기간 중 먼저 다가오는 쪽에만 "우선"으로 보입니다 -->
         <TextView
             android:id="@+id/first"
             style="@style/Chip"
             android:layout_marginStart="6dp"
-            android:text="먼저"
+            android:text="우선"
             android:textSize="11sp" />
         <TextView
             android:id="@+id/value"

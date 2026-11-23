@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 월별 지출 "직접 선택" 창: 시작 달 ~ 끝 달. 코드: ui/stats/StatsFragment.chooseCustomMonths() -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="시작 달" />
+    <Spinner android:id="@+id/startMonth" style="@style/Field" android:contentDescription="시작 달" />
+    <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="끝 달" />
+    <Spinner android:id="@+id/endMonth" style="@style/Field" android:contentDescription="끝 달" />
+</LinearLayout>

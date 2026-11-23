@@ -26,6 +26,7 @@ import com.carcare.nativeapp.ui.common.Ui;
 /**
  * 기록 추가/수정 창. 모든 기록 종류가 같은 폼(record_editor.xml)을 쓰고, 종류에 맞지 않는 칸은 숨깁니다.
  * 새 입력 칸을 추가할 때: XML에 칸 추가 → configureFields(표시 여부) → fillFields(기존 값) → readForm(저장 값).
+ * 정비 항목은 관리 탭에서 추가한 항목(Rule)이 드롭다운에 나옵니다 (MaintenanceItems.choicesFor).
  */
 public class RecordEditorDialog extends EditorDialog {
     public static final String TAG = "record-editor";
@@ -37,6 +38,8 @@ public class RecordEditorDialog extends EditorDialog {
     @Nullable private Entry previous;
     private Format format;
     private RecordEditorBinding form;
+    /** 정비 항목 드롭다운 목록 (관리 탭의 정비 항목 + 기타). */
+    private java.util.List<String> maintenanceItems = new java.util.ArrayList<>();
 
     public static void open(FragmentManager fm, RecordType type, @Nullable String entryId) {
         RecordEditorDialog dialog = new RecordEditorDialog();
@@ -95,12 +98,13 @@ public class RecordEditorDialog extends EditorDialog {
         boolean fuel = type == RecordType.FUEL;
 
         DateFields.attach(form.date, getChildFragmentManager(), type.label + " 날짜");
-        form.odometerLabel.setText("누적 주행거리 · 필수 (" + format.unit() + ")");
+        form.odometerLabel.setText("누적 주행거리 (" + format.unit() + ") · 필수");
         Ui.visible(form.odometerLabel, type.tracksOdometer());
         Ui.visible(form.odometer, type.tracksOdometer());
         Ui.visible(form.fuelFields, fuel);
         Ui.visible(form.itemLabel, type.hasItem());
-        Ui.visible(form.item, type.hasItem());
+        Ui.visible(form.itemChoice, type == RecordType.MAINTENANCE); // 정비: 드롭다운
+        Ui.visible(form.item, type == RecordType.TUNING);            // 튜닝: 직접 입력
         Ui.visible(form.costLabel, type.hasCost());
         Ui.visible(form.cost, type.hasCost());
         Ui.visible(form.symptomFields, type == RecordType.SYMPTOM);
@@ -117,7 +121,11 @@ public class RecordEditorDialog extends EditorDialog {
                 previous == null ? Catalog.DEFAULT_SYMPTOM_CATEGORY : previous.category));
         Ui.setOptions(form.severity, Catalog.SEVERITIES.labels(),
                 previous == null ? 0 : Catalog.SEVERITIES.indexOf(previous.severity));
-        Ui.showMaintenanceSuggestions(form.item);
+        if (type == RecordType.MAINTENANCE) {
+            maintenanceItems = MaintenanceItems.choicesFor(garage.rules, previous == null ? null : previous.item);
+            String selected = previous == null ? MaintenanceItems.ENGINE_OIL : MaintenanceItems.normalize(previous.item);
+            Ui.setOptions(form.itemChoice, maintenanceItems.toArray(new String[0]), Math.max(0, maintenanceItems.indexOf(selected)));
+        }
     }
 
     /** 새 기록이면 기본값, 수정이면 기존 값을 채웁니다. */
@@ -128,11 +136,8 @@ public class RecordEditorDialog extends EditorDialog {
         form.date.setText(previous == null ? Ids.today() : previous.date);
         form.odometer.setText(Format.plain(format.toDisplay(odometerKm)));
 
-        if (previous == null) {
-            form.item.setText(type == RecordType.MAINTENANCE ? MaintenanceItems.ENGINE_OIL : "", false);
-            return;
-        }
-        form.item.setText(previous.item, false);
+        if (previous == null) return;
+        form.item.setText(previous.item);
         form.liters.setText(Format.plain(previous.liters));
         form.cost.setText(Long.toString(previous.cost));
         form.place.setText(previous.place);
@@ -151,9 +156,10 @@ public class RecordEditorDialog extends EditorDialog {
         if (type.tracksOdometer()) {
             e.odometer = format.toKm(Validation.number(Ui.text(form.odometer), "주행거리", false));
         }
-        if (type.hasItem()) {
-            String item = Ui.text(form.item);
-            e.item = type == RecordType.MAINTENANCE ? MaintenanceItems.normalize(item) : item;
+        if (type == RecordType.MAINTENANCE) {
+            e.item = maintenanceItems.get(form.itemChoice.getSelectedItemPosition());
+        } else if (type == RecordType.TUNING) {
+            e.item = Ui.text(form.item);
         }
         if (type == RecordType.FUEL) e.liters = Validation.number(Ui.text(form.liters), "주유량", true);
         if (type.hasCost()) e.cost = Validation.money(Ui.text(form.cost));

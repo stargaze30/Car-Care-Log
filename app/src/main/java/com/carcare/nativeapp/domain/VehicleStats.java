@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 /** 주행거리·연비·지출 계산. 화면과 분리돼 있어 그래프나 리포트에서도 그대로 쓸 수 있습니다. */
@@ -63,19 +62,20 @@ public final class VehicleStats {
         return sum / points.size();
     }
 
-    /**
-     * 그래프에 그릴 달 목록: 기록이 있는 첫 달부터 이번 달까지(기록 없는 달도 포함), 최대 maxMonths개.
-     * 기록이 하나도 없으면 빈 목록.
-     */
-    public static List<YearMonth> monthRange(Set<String> monthsWithData, YearMonth current, int maxMonths) {
+    /** end 달까지 최근 count개월(오래된 달부터). 예: lastMonths(2026-11, 3) → 9월, 10월, 11월 */
+    public static List<YearMonth> lastMonths(YearMonth end, int count) {
+        return monthsBetween(end.minusMonths(count - 1), end);
+    }
+
+    /** start부터 end까지 모든 달(양 끝 포함). start가 더 늦으면 서로 바꿉니다. */
+    public static List<YearMonth> monthsBetween(YearMonth start, YearMonth end) {
+        if (start.isAfter(end)) {
+            YearMonth swap = start;
+            start = end;
+            end = swap;
+        }
         List<YearMonth> result = new ArrayList<>();
-        if (monthsWithData.isEmpty()) return result;
-        YearMonth first = YearMonth.parse(Collections.min(monthsWithData));
-        YearMonth last = YearMonth.parse(Collections.max(monthsWithData));
-        if (last.isBefore(current)) last = current;
-        YearMonth start = last.minusMonths(maxMonths - 1);
-        if (first.isAfter(start)) start = first;
-        for (YearMonth m = start; !m.isAfter(last); m = m.plusMonths(1)) result.add(m);
+        for (YearMonth m = start; !m.isAfter(end); m = m.plusMonths(1)) result.add(m);
         return result;
     }
 

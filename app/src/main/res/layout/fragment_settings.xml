@@ -22,9 +22,9 @@
 
         <LinearLayout style="@style/Card">
             <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:text="표시 설정" />
-            <TextView style="@style/Label" android:text="거리 단위" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="거리 단위" />
             <Spinner android:id="@+id/unitSpinner" style="@style/Field" android:contentDescription="거리 단위" />
-            <TextView style="@style/Label" android:text="테마" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="테마" />
             <Spinner android:id="@+id/themeSpinner" style="@style/Field" android:contentDescription="테마" />
             <Button android:id="@+id/saveDisplay" style="@style/Button.Primary" android:text="표시 설정 저장" />
         </LinearLayout>
@@ -37,12 +37,14 @@
             <Button android:id="@+id/importJson" style="@style/Button.Secondary" android:text="JSON 백업 가져오기" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/deleteVehicle"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="현재 차량 삭제"
-            android:textColor="@color/error" />
+        <Button android:id="@+id/deleteVehicle" style="@style/Button.Danger" android:text="현재 차량 삭제" />
+
+        <!-- ⚠️ 개발용: 디버그 빌드에서만 보입니다. 제출 전에 이 카드와 dev/SampleData를 지우세요. -->
+        <LinearLayout android:id="@+id/devCard" style="@style/Card" android:layout_marginTop="24dp" android:visibility="gone">
+            <TextView style="@style/Text.CardTitle" android:text="개발용 샘플 데이터" />
+            <TextView style="@style/Text.Caption" android:text="디버그 빌드에서만 보여요. '샘플 아반떼' 차량에 1년치 기록을 만들어요. 다른 차량은 그대로예요." />
+            <Button android:id="@+id/fillSample" style="@style/Button.Secondary" android:text="샘플 차량 채우기 (다시 누르면 새로 만듦)" />
+            <Button android:id="@+id/removeSample" style="@style/Button.Secondary" android:text="샘플 차량 지우기" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

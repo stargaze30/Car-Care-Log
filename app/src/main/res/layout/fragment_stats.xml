@@ -15,8 +15,16 @@
 
         <!-- 월별 지출: 누적 막대 -->
         <LinearLayout style="@style/Card">
-            <TextView style="@style/Text.CardTitle" android:text="월별 지출" />
-            <TextView style="@style/Text.Caption" android:text="최근 12개월 · 막대를 누르면 그달 내역" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView style="@style/Text.CardTitle" android:layout_width="0dp" android:layout_weight="1" android:text="월별 지출" />
+                <!-- 최근 3개월 / 최근 6개월 / 직접 선택 -->
+                <Button android:id="@+id/monthPeriod" style="@style/Button.Dropdown" android:contentDescription="월별 지출 기간" />
+            </LinearLayout>
+            <TextView style="@style/Text.Caption" android:text="막대를 누르면 그달 내역" />
             <TextView android:id="@+id/monthLegend" style="@style/Text.Caption" android:layout_marginTop="4dp" />
             <com.carcare.nativeapp.ui.stats.chart.StackedBarChartView
                 android:id="@+id/monthChart"
@@ -24,7 +32,7 @@
                 android:layout_height="200dp"
                 android:layout_marginTop="8dp" />
             <TextView android:id="@+id/monthDetail" style="@style/Text.Body" android:layout_marginTop="8dp" />
-            <TextView android:id="@+id/monthEmpty" style="@style/Text.Caption" android:text="기록이 쌓이면 월별 비용을 볼 수 있어요." />
+            <TextView android:id="@+id/monthEmpty" style="@style/Text.Caption" android:layout_marginTop="8dp" android:text="기록이 쌓이면 월별 비용을 볼 수 있어요." />
         </LinearLayout>
 
         <!-- 연비 추이: 꺾은선 -->
@@ -60,12 +68,7 @@
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:text="지출 요약" />
-                <Spinner
-                    android:id="@+id/periodSpinner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:contentDescription="요약 기간"
-                    android:popupBackground="@drawable/popup" />
+<Button android:id="@+id/summaryPeriod" style="@style/Button.Dropdown" android:contentDescription="지출 요약 기간" />
             </LinearLayout>
             <TextView android:id="@+id/summaryTotal" style="@style/Text.Figure" android:layout_marginTop="4dp" />
             <!-- 주유·정비·튜닝 비율 막대 (코드에서 weight 설정) -->

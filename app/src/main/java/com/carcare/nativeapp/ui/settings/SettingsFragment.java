@@ -6,6 +6,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import com.carcare.nativeapp.BuildConfig;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.ui.common.BackupPrompts;
@@ -50,6 +51,11 @@ public class SettingsFragment extends GarageFragment {
         b.exportCsv.setOnClickListener(v -> exportCsv());
         b.importJson.setOnClickListener(v -> openBackup.launch(new String[]{"*/*"}));
         b.deleteVehicle.setOnClickListener(v -> confirmDeleteVehicle());
+
+        // ⚠️ 개발용 샘플 데이터 (디버그 빌드에서만). 제출 전에 이 블록과 레이아웃의 devCard를 지우세요.
+        Ui.visible(b.devCard, BuildConfig.DEBUG);
+        b.fillSample.setOnClickListener(v -> viewModel.fillSampleData());
+        b.removeSample.setOnClickListener(v -> viewModel.removeSampleData());
     }
 
     @Override

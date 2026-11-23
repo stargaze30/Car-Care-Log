@@ -16,7 +16,10 @@ import com.carcare.nativeapp.ui.GarageViewModel;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
 
-/** 소모품 교체 주기 추가/수정 창. 레이아웃: rule_editor.xml */
+/**
+ * 정비 항목 추가/수정 창 (관리 탭). 레이아웃: rule_editor.xml
+ * 저장한 항목은 정비 기록 입력창의 항목 드롭다운에 나옵니다. 교체 주기는 선택 입력입니다.
+ */
 public class RuleEditorDialog extends EditorDialog {
     public static final String TAG = "rule-editor";
     private static final String ARG_RULE_ID = "ruleId";
@@ -42,15 +45,14 @@ public class RuleEditorDialog extends EditorDialog {
 
     @Override
     protected String title() {
-        return "소모품 교체 주기";
+        return previous == null ? "정비 항목 추가" : "정비 항목 수정";
     }
 
     @Override
     protected View createForm(LayoutInflater inflater) {
         form = RuleEditorBinding.inflate(inflater);
-        Ui.showMaintenanceSuggestions(form.ruleItem);
         if (previous != null) {
-            form.ruleItem.setText(previous.item, false);
+            form.ruleItem.setText(previous.item);
             form.ruleKm.setText(previous.intervalKm == null ? "" : Format.plain(previous.intervalKm));
             form.ruleMonths.setText(previous.intervalMonths == null ? "" : previous.intervalMonths.toString());
             form.ruleEnabled.setChecked(previous.enabled);
@@ -76,15 +78,12 @@ public class RuleEditorDialog extends EditorDialog {
         Rule r = new Rule();
         r.id = previous == null ? Ids.newId() : previous.id;
         r.vehicleId = garage.vehicle.id;
-        r.item = Validation.required(Ui.text(form.ruleItem), "항목");
+        r.item = Validation.required(Ui.text(form.ruleItem), "정비 항목 이름");
         r.enabled = form.ruleEnabled.isChecked();
         r.orderIndex = previous == null ? garage.rules.size() : previous.orderIndex;
         String km = Ui.text(form.ruleKm);
         if (!km.isEmpty()) r.intervalKm = Validation.number(km, "거리 주기", true);
         r.intervalMonths = Validation.intervalMonths(Ui.text(form.ruleMonths));
-        if (r.enabled && r.intervalKm == null && r.intervalMonths == null) {
-            throw new IllegalArgumentException("거리 또는 기간 주기를 입력해 주세요.");
-        }
         return (onSaved, onError) -> viewModel.saveRule(r, onSaved, onError);
     }
 }

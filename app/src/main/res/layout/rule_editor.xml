@@ -1,21 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 소모품 교체 주기 입력창. 코드: ui/editor/RuleEditorDialog.java -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    정비 항목 추가/수정 창 (관리 탭). 코드: ui/editor/RuleEditorDialog.java
+    여기서 추가한 항목은 정비 기록 입력창의 "항목" 드롭다운에 나옵니다.
+    교체 주기(거리·기간)는 선택 입력이며, 비우면 항목만 추가됩니다.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="20dp">
+    android:layout_height="wrap_content">
 
-    <TextView style="@style/Label" android:text="소모품 항목 · 필수" />
-    <AutoCompleteTextView android:id="@+id/ruleItem" style="@style/Field" android:contentDescription="소모품 항목" android:inputType="text" android:maxLength="200" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
 
-    <CheckBox android:id="@+id/ruleEnabled" android:layout_width="match_parent" android:layout_height="wrap_content" android:checked="true" android:text="교체 주기 사용" />
+        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="정비 항목 이름 · 필수" />
+        <EditText android:id="@+id/ruleItem" style="@style/Field" android:contentDescription="정비 항목 이름" android:hint="예: 엔진오일 및 오일필터" android:inputType="text" android:maxLength="200" />
 
-    <TextView style="@style/Label" android:text="거리 주기 (km) · 비우면 사용 안 함" />
-    <EditText android:id="@+id/ruleKm" style="@style/Field" android:contentDescription="거리 주기" android:inputType="numberDecimal" />
+        <TextView
+            style="@style/Text.Caption"
+            android:layout_marginTop="16dp"
+            android:text="교체 주기를 넣으면 관리 탭에서 교체 시기를 알려줘요. 비워 두면 항목만 추가돼요." />
 
-    <TextView style="@style/Label" android:text="기간 주기 (개월) · 비우면 사용 안 함" />
-    <EditText android:id="@+id/ruleMonths" style="@style/Field" android:contentDescription="기간 주기" android:inputType="number" />
+        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="거리 주기 (km) · 선택" />
+        <EditText android:id="@+id/ruleKm" style="@style/Field" android:contentDescription="거리 주기" android:hint="예: 8000" android:inputType="numberDecimal" />
 
-    <TextView android:id="@+id/ruleError" style="@style/FormError" />
-</LinearLayout>
+        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="기간 주기 (개월) · 선택" />
+        <EditText android:id="@+id/ruleMonths" style="@style/Field" android:contentDescription="기간 주기" android:hint="예: 6" android:inputType="number" />
+
+        <CheckBox
+            android:id="@+id/ruleEnabled"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:checked="true"
+            android:text="관리 탭에 교체 시기 표시" />
+
+        <TextView android:id="@+id/ruleError" style="@style/FormError" />
+    </LinearLayout>
+</ScrollView>

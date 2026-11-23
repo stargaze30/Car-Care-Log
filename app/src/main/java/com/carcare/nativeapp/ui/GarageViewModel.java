@@ -17,6 +17,7 @@ import com.carcare.nativeapp.data.backup.BackupFiles;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.dev.SampleData;
 import com.carcare.nativeapp.ui.common.Event;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -138,6 +139,17 @@ public class GarageViewModel extends AndroidViewModel {
 
     public void importBackup(BackupCodec.ImportPlan plan) {
         change(() -> BackupCodec.apply(repo, plan), null, null);
+    }
+
+    // ================================================================ 개발용 (제출 전 삭제)
+
+    /** ⚠️ 개발용: 샘플 차량과 1년치 기록을 만듭니다(dev/SampleData). */
+    public void fillSampleData() {
+        change(() -> SampleData.replace(repo), null, null);
+    }
+
+    public void removeSampleData() {
+        change(() -> repo.removeVehicle(SampleData.VEHICLE_ID), null, null);
     }
 
     // ================================================================ 실행 도우미

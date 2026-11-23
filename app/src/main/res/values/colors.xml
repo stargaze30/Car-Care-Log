@@ -23,4 +23,6 @@
     <color name="status_overdue_bg">#FCE6E6</color>
     <color name="status_soon_bar">#E39A00</color>
     <color name="status_overdue_bar">#D03B3B</color>
+    <!-- 입력칸 제목의 "필수" 표시 -->
+    <color name="required">#E5484D</color>
 </resources>

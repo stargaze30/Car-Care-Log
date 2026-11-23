@@ -140,15 +140,13 @@ public final class Validation {
         return year;
     }
 
-    /** 교체 주기 저장 전 검사. 항목 이름은 같은 소모품끼리 묶이도록 정규화합니다. */
+    /** 정비 항목(교체 주기) 저장 전 검사. 항목 이름은 같은 소모품끼리 묶이도록 정규화합니다. */
     public static void rule(Rule r) {
         r.item = required(MaintenanceItems.normalize(r.item == null ? "" : r.item), "소모품 항목");
         if (r.intervalKm != null) checkNumber(r.intervalKm, "거리 주기", true);
         if (r.intervalMonths != null && r.intervalMonths < 1) {
             throw new IllegalArgumentException("기간 주기는 1개월 이상이어야 합니다.");
         }
-        if (r.enabled && r.intervalKm == null && r.intervalMonths == null) {
-            throw new IllegalArgumentException("거리 또는 기간 주기를 입력해 주세요.");
-        }
+        // 거리·기간 주기는 둘 다 비워도 됩니다(정비 항목 이름만 추가).
     }
 }

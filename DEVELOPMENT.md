@@ -5,6 +5,7 @@
 ```
 app/src/main/java/com/carcare/nativeapp/
 ├── CarCareApp.java              앱 전체 공용 객체 (DB 저장소, 백그라운드 스레드)
+├── dev/SampleData.java          ⚠️ 개발용 샘플 데이터 (제출 전 삭제, README 참고)
 ├── domain/                      ★ 화면과 무관한 규칙·계산 (JVM 단위 테스트 가능)
 │   ├── RecordType.java          기록 종류(주유·정비·…)와 종류별 입력 칸 여부
 │   ├── Catalog.java             선택지 목록 (유종, 브랜드, 증상 분류, 테마 …)
@@ -71,7 +72,7 @@ app/src/main/res/layout/
 그 브랜드의 차종 자동완성은 `domain/VehicleModels.java`에 `put("key", "차종1", "차종2", …)`.
 
 ### 모양·색 바꾸기
-- 창(대화상자·달력·펼침 목록) 모서리: `res/values/dimens.xml`의 `window_corner`, 카드 모서리: `card_corner`
+- 모서리: `res/values/dimens.xml` — 창(대화상자·달력·펼침 목록) `window_corner`, 버튼 `button_corner`, 카드 `card_corner`
 - 상태 칩·막대 색(관리 중/임박/지남): `colors.xml`의 `status_*`. 색만으로 구분하지 않게 항상 글자와 함께 씁니다.
 - 작은 칩 모양: `styles.xml`의 `Chip`, 진행률 막대: `ProgressBar` (테마의 `linearProgressIndicatorStyle`)
 - 그래프 색: `colors.xml`의 `chart_fuel` / `chart_maintenance` / `chart_tuning` (라이트·다크 각각). 색약 구분 검증을 거친 값이니 바꿀 때 주의하세요.
@@ -80,6 +81,17 @@ app/src/main/res/layout/
 `ui/stats/chart/`의 View를 XML에 넣고 `setData(...)`로 값을 넘깁니다. 계산은 `domain/VehicleStats`에 두면 단위 테스트가 쉽습니다.
 - 막대(여러 계열 누적): `StackedBarChartView` — `Bar(이름, 값1, 값2, …)` 목록 + 계열 색
 - 꺾은선(한 계열): `LineChartView` — `Point(이름, 값)` 목록 + 평균선(선택)
+
+### 입력칸 제목 (필수·선택 표시)
+`<com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="비용 (원) · 필수" />`처럼 쓰면
+" · 필수"는 작은 빨간 글씨, " · 선택"은 작은 회색 글씨로 바뀝니다. 코드에서 `setText`해도 같습니다.
+
+### 정비 항목 (드롭다운)
+정비 기록의 항목 드롭다운 = 차량의 정비 항목(Rule) + "기타" (`MaintenanceItems.choicesFor`).
+관리 탭 "+ 정비 항목 추가"로 Rule을 만들면 자동으로 드롭다운에 나옵니다. 교체 주기(거리·기간)는 비워도 됩니다.
+
+### 카드 머리말의 기간 선택 버튼
+`style="@style/Button.Dropdown"` 버튼 + `Ui.showMenu(버튼, 선택지, 고른위치 -> {...})`. 통계 탭의 월별 지출·지출 요약 참고.
 
 ### 날짜 입력 칸 추가
 XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields.attach(칸, FragmentManager, "제목")`.

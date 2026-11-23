@@ -14,45 +14,47 @@
         android:padding="20dp">
 
         <!-- 누르면 달력이 열립니다 (DateFields) -->
-        <TextView style="@style/Label" android:text="날짜 · 필수" />
+        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="날짜 · 필수" />
         <EditText android:id="@+id/date" style="@style/Field" android:contentDescription="기록 날짜" android:inputType="none" />
 
-        <TextView android:id="@+id/odometerLabel" style="@style/Label" android:text="누적 주행거리 · 필수 (km)" />
+        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/odometerLabel" style="@style/Label" android:text="누적 주행거리 (km) · 필수" />
         <EditText android:id="@+id/odometer" style="@style/Field" android:contentDescription="누적 주행거리" android:inputType="numberDecimal" />
 
         <!-- 주유 전용 -->
         <LinearLayout android:id="@+id/fuelFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <TextView style="@style/Label" android:text="유종" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="유종" />
             <Spinner android:id="@+id/fuelType" style="@style/Field" android:contentDescription="유종" />
-            <TextView style="@style/Label" android:text="주유량 · 필수 (L)" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주유량 (L) · 필수" />
             <EditText android:id="@+id/liters" style="@style/Field" android:contentDescription="주유량" android:inputType="numberDecimal" />
         </LinearLayout>
 
         <!-- 정비·튜닝 전용 -->
-        <TextView android:id="@+id/itemLabel" style="@style/Label" android:text="항목 · 필수" />
-        <AutoCompleteTextView android:id="@+id/item" style="@style/Field" android:contentDescription="항목" android:inputType="textCapSentences" android:maxLength="200" />
+        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/itemLabel" style="@style/Label" android:text="항목 · 필수" />
+        <!-- 정비: 관리 탭의 정비 항목 중에서 고르는 드롭다운 / 튜닝: 직접 입력 -->
+        <Spinner android:id="@+id/itemChoice" style="@style/Field" android:contentDescription="정비 항목" />
+        <EditText android:id="@+id/item" style="@style/Field" android:contentDescription="튜닝 항목" android:hint="예: 휠 교체, 브레이스" android:inputType="textCapSentences" android:maxLength="200" />
 
-        <TextView android:id="@+id/costLabel" style="@style/Label" android:text="비용 · 필수 (원)" />
+        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/costLabel" style="@style/Label" android:text="비용 (원) · 필수" />
         <EditText android:id="@+id/cost" style="@style/Field" android:contentDescription="비용" android:inputType="number" />
 
         <!-- 증상 전용 -->
         <LinearLayout android:id="@+id/symptomFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <TextView style="@style/Label" android:text="증상 분류" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="증상 분류" />
             <Spinner android:id="@+id/category" style="@style/Field" android:contentDescription="증상 분류" />
-            <TextView style="@style/Label" android:text="심각도" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="심각도" />
             <Spinner android:id="@+id/severity" style="@style/Field" android:contentDescription="심각도" />
             <CheckBox android:id="@+id/resolved" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="해결됨" />
         </LinearLayout>
 
         <!-- 장소명·주소: 둘 다 선택 입력 -->
         <LinearLayout android:id="@+id/locationFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <TextView android:id="@+id/placeLabel" style="@style/Label" android:text="장소명 · 선택" />
-            <EditText android:id="@+id/place" style="@style/Field" android:contentDescription="장소명" android:hint="직접 입력 · 비워도 저장돼요" android:inputType="textPostalAddress" android:maxLength="200" />
-            <TextView style="@style/Label" android:text="주소 · 선택" />
-            <EditText android:id="@+id/address" style="@style/Field" android:contentDescription="주소" android:hint="직접 입력 · 비워도 저장돼요" android:inputType="textPostalAddress" android:maxLength="500" />
+            <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/placeLabel" style="@style/Label" android:text="장소명 · 선택" />
+            <EditText android:id="@+id/place" style="@style/Field" android:contentDescription="장소명" android:inputType="textPostalAddress" android:maxLength="200" />
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주소 · 선택" />
+            <EditText android:id="@+id/address" style="@style/Field" android:contentDescription="주소" android:inputType="textPostalAddress" android:maxLength="500" />
         </LinearLayout>
 
-        <TextView android:id="@+id/memoLabel" style="@style/Label" android:text="메모 · 선택" />
+        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/memoLabel" style="@style/Label" android:text="메모 · 선택" />
         <EditText
             android:id="@+id/memo"
             style="@style/Field"

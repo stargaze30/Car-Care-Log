@@ -17,14 +17,14 @@ import com.carcare.nativeapp.domain.DueCalculator;
  *
  * <pre>
  * 엔진오일 및 오일필터            [관리 중]
- * 주행거리 [먼저]            7,300 km 남음
+ * 주행거리 [우선]            7,300 km 남음
  * ███░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  *                            8,000 km마다
  * 기간                         181일 남음
  * █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  *                    2027-05-23까지 · 6개월마다
  * </pre>
- * 막대 색: 진행률 90% 미만 파랑, 90% 이상 노랑, 100% 이상 빨강. 상태는 항상 글자 칩으로도 표시합니다.
+ * 막대 색: 진행률 90% 미만 파랑, 90% 이상(임박·지남) 빨강. 상태는 항상 글자 칩으로도 표시합니다.
  */
 public final class DueCards {
     private DueCards() {}
@@ -33,7 +33,11 @@ public final class DueCards {
         ItemDueBinding b = inflate(parent);
         Context context = parent.getContext();
         b.item.setText(due.rule.item);
-        showStatus(b.status, due.status);
+        if (due.rule.intervalKm == null && due.rule.intervalMonths == null) {
+            b.status.setText("주기 없음"); // 이름만 추가한 정비 항목
+        } else {
+            showStatus(b.status, due.status);
+        }
 
         DueCalculator.Basis leading = due.leadingBasis();
         bindDistance(b.distance, due, format, leading == DueCalculator.Basis.DISTANCE, context);
@@ -91,10 +95,7 @@ public final class DueCards {
     }
 
     private static void showProgress(ItemDueBasisBinding row, double percent, Context context) {
-        int color;
-        if (percent >= 100) color = R.color.status_overdue_bar;
-        else if (percent >= DueCalculator.SOON_THRESHOLD_PERCENT) color = R.color.status_soon_bar;
-        else color = R.color.accent;
+        int color = percent >= DueCalculator.SOON_THRESHOLD_PERCENT ? R.color.status_overdue_bar : R.color.accent;
         row.bar.setIndicatorColor(ContextCompat.getColor(context, color));
         row.bar.setProgress((int) Math.max(0, Math.min(100, percent)));
     }
@@ -104,12 +105,9 @@ public final class DueCards {
         int background;
         switch (status) {
             case OVERDUE:
+            case SOON: // 90%부터는 지남과 같은 빨강
                 text = R.color.status_overdue;
                 background = R.color.status_overdue_bg;
-                break;
-            case SOON:
-                text = R.color.status_soon;
-                background = R.color.status_soon_bg;
                 break;
             case OK:
                 text = R.color.status_ok;

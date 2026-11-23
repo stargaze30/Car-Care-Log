@@ -6,13 +6,11 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
-import android.widget.AutoCompleteTextView;
 import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.carcare.nativeapp.domain.MaintenanceItems;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -65,12 +63,15 @@ public final class Ui {
         });
     }
 
-    /** 정비 항목 자동완성. 칸을 누르면 전체 목록이 펼쳐집니다. */
-    public static void showMaintenanceSuggestions(AutoCompleteTextView field) {
-        field.setAdapter(new ArrayAdapter<>(field.getContext(),
-                android.R.layout.simple_dropdown_item_1line, MaintenanceItems.NAMES));
-        field.setThreshold(0);
-        field.setOnClickListener(v -> field.showDropDown());
+    /** anchor 아래에 선택지 목록을 띄웁니다. 같은 항목을 다시 눌러도 onPick이 호출됩니다. */
+    public static void showMenu(View anchor, String[] labels, IntConsumer onPick) {
+        androidx.appcompat.widget.PopupMenu menu = new androidx.appcompat.widget.PopupMenu(anchor.getContext(), anchor);
+        for (int i = 0; i < labels.length; i++) menu.getMenu().add(0, i, i, labels[i]);
+        menu.setOnMenuItemClickListener(item -> {
+            onPick.accept(item.getItemId());
+            return true;
+        });
+        menu.show();
     }
 
     public static void confirm(Context context, String title, String message, String positive, Runnable onConfirm) {

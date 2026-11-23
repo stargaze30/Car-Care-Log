@@ -4,21 +4,15 @@ import com.carcare.nativeapp.data.entity.Rule;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 정비 항목 이름과 기본 교체 주기. */
+/** 정비 항목 이름, 기본 교체 주기, 항목 드롭다운 목록. */
 public final class MaintenanceItems {
     private MaintenanceItems() {}
 
     public static final String ENGINE_OIL = "엔진오일 및 오일필터";
 
-    /** 정비 항목 입력 칸의 자동완성 목록. */
-    public static final String[] NAMES = {
-            ENGINE_OIL, "브레이크액", "타이어 위치교환", "에어필터", "에어컨필터", "마이크로필터",
-            "연료필터", "점화플러그", "브레이크패드", "브레이크디스크", "타이어", "와이퍼",
-            "배터리", "냉각수", "미션오일", "디퍼렌셜오일", "기타"};
-
     /**
-     * 새 차량에 들어가는 기본 교체 주기. null은 "그 기준 없음".
-     * 항목 이름은 NAMES와 같은 순서입니다("기타" 제외).
+     * 새 차량에 들어가는 기본 정비 항목과 교체 주기. null은 "그 기준 없음".
+     * 정비 기록 입력창의 항목 드롭다운도 이 목록(+ 사용자가 추가한 항목 + 기타)으로 채워집니다.
      */
     private static final Object[][] DEFAULT_INTERVALS = {
             //  항목                 km        개월
@@ -48,6 +42,23 @@ public final class MaintenanceItems {
                 || compact.equals("오일필터")
                 || (compact.contains("엔진오일") && compact.contains("오일필터"));
         return isEngineOil ? ENGINE_OIL : trimmed;
+    }
+
+    public static final String OTHER = "기타";
+
+    /**
+     * 정비 기록 입력창의 "항목" 드롭다운 목록: 차량의 정비 항목(관리 탭 순서) + 기타.
+     * 수정 중인 기록의 항목이 목록에 없으면(예: 옛 백업, 삭제한 항목) 그 항목도 넣어 줍니다.
+     */
+    public static List<String> choicesFor(List<Rule> rules, String currentItem) {
+        List<Rule> sorted = new ArrayList<>(rules);
+        sorted.sort((a, b) -> Integer.compare(a.orderIndex, b.orderIndex));
+        java.util.LinkedHashSet<String> items = new java.util.LinkedHashSet<>();
+        for (Rule rule : sorted) items.add(normalize(rule.item));
+        if (currentItem != null && !currentItem.trim().isEmpty()) items.add(normalize(currentItem));
+        items.remove(OTHER);
+        items.add(OTHER);
+        return new ArrayList<>(items);
     }
 
     public static List<Rule> defaultRules(String vehicleId) {
