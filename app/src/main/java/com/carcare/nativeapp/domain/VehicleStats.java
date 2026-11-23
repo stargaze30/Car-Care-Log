@@ -2,10 +2,13 @@ package com.carcare.nativeapp.domain;
 
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /** 주행거리·연비·지출 계산. 화면과 분리돼 있어 그래프나 리포트에서도 그대로 쓸 수 있습니다. */
@@ -21,26 +24,59 @@ public final class VehicleStats {
         return odometer;
     }
 
+    /** 주유 한 구간의 연비. 연비 추이 그래프의 점 하나. */
+    public static final class EfficiencyPoint {
+        /** 구간이 끝난(뒤쪽) 주유 날짜, YYYY-MM-DD */
+        public final String date;
+        public final double kmPerLiter;
+
+        public EfficiencyPoint(String date, double kmPerLiter) {
+            this.date = date;
+            this.kmPerLiter = kmPerLiter;
+        }
+    }
+
     /**
-     * 평균 연비(km/L). 주유 기록을 주행거리 순으로 놓고, 연속한 두 주유 사이 거리 ÷ 뒤쪽 주유량의 산술평균.
-     * 만탱크 주유를 가정한 추정치이며, 주유 기록이 2개 미만이면 null.
+     * 구간 연비 목록(주행거리 순). 연속한 두 주유 사이 거리 ÷ 뒤쪽 주유량.
+     * 만탱크 주유를 가정한 추정치입니다. 거리가 0 이하인 구간은 건너뜁니다.
      */
-    public static Double averageEfficiency(List<Entry> entries) {
+    public static List<EfficiencyPoint> efficiencyTrend(List<Entry> entries) {
         List<Entry> fuel = new ArrayList<>();
         for (Entry e : entries) if (e.is(RecordType.FUEL)) fuel.add(e);
         fuel.sort(Comparator.comparingDouble(e -> e.odometer));
 
-        double sum = 0;
-        int count = 0;
+        List<EfficiencyPoint> points = new ArrayList<>();
         for (int i = 1; i < fuel.size(); i++) {
             Entry current = fuel.get(i);
             double km = current.odometer - fuel.get(i - 1).odometer;
-            if (km > 0 && current.liters > 0) {
-                sum += km / current.liters;
-                count++;
-            }
+            if (km > 0 && current.liters > 0) points.add(new EfficiencyPoint(current.date, km / current.liters));
         }
-        return count == 0 ? null : sum / count;
+        return points;
+    }
+
+    /** 평균 연비(km/L) = 구간 연비의 산술평균. 구간이 없으면(주유 기록 2개 미만) null. */
+    public static Double averageEfficiency(List<Entry> entries) {
+        List<EfficiencyPoint> points = efficiencyTrend(entries);
+        if (points.isEmpty()) return null;
+        double sum = 0;
+        for (EfficiencyPoint p : points) sum += p.kmPerLiter;
+        return sum / points.size();
+    }
+
+    /**
+     * 그래프에 그릴 달 목록: 기록이 있는 첫 달부터 이번 달까지(기록 없는 달도 포함), 최대 maxMonths개.
+     * 기록이 하나도 없으면 빈 목록.
+     */
+    public static List<YearMonth> monthRange(Set<String> monthsWithData, YearMonth current, int maxMonths) {
+        List<YearMonth> result = new ArrayList<>();
+        if (monthsWithData.isEmpty()) return result;
+        YearMonth first = YearMonth.parse(Collections.min(monthsWithData));
+        YearMonth last = YearMonth.parse(Collections.max(monthsWithData));
+        if (last.isBefore(current)) last = current;
+        YearMonth start = last.minusMonths(maxMonths - 1);
+        if (first.isAfter(start)) start = first;
+        for (YearMonth m = start; !m.isAfter(last); m = m.plusMonths(1)) result.add(m);
+        return result;
     }
 
     /** 한 달("YYYY-MM")의 주유 + 정비 비용. 튜닝은 제외합니다(홈 화면 "이번 달 유지비"). */

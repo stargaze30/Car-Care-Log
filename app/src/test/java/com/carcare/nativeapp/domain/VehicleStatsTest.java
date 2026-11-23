@@ -30,6 +30,36 @@ public class VehicleStatsTest {
     }
 
     @Test
+    public void efficiencyTrend_onePointPerFuelSegment_averageMatches() {
+        List<Entry> fuel = Arrays.asList(
+                TestData.fuel("2026-10-20", 2000, 50, 0),
+                TestData.fuel("2026-10-01", 1000, 40, 0),
+                TestData.fuel("2026-10-10", 1400, 40, 0));
+        List<VehicleStats.EfficiencyPoint> trend = VehicleStats.efficiencyTrend(fuel);
+        assertEquals(2, trend.size());
+        assertEquals("2026-10-10", trend.get(0).date);
+        assertEquals(10, trend.get(0).kmPerLiter, 0.0001);
+        assertEquals(12, trend.get(1).kmPerLiter, 0.0001);
+        assertEquals(11, VehicleStats.averageEfficiency(fuel), 0.0001);
+    }
+
+    @Test
+    public void monthRange_fillsGapsUpToThisMonth_andCapsLength() {
+        java.time.YearMonth now = java.time.YearMonth.of(2026, 11);
+        List<java.time.YearMonth> range = VehicleStats.monthRange(
+                new java.util.HashSet<>(Arrays.asList("2026-08", "2026-10")), now, 12);
+        assertEquals(Arrays.asList(java.time.YearMonth.of(2026, 8), java.time.YearMonth.of(2026, 9),
+                java.time.YearMonth.of(2026, 10), now), range);
+
+        List<java.time.YearMonth> capped = VehicleStats.monthRange(
+                new java.util.HashSet<>(Collections.singletonList("2020-01")), now, 12);
+        assertEquals(12, capped.size());
+        assertEquals(java.time.YearMonth.of(2025, 12), capped.get(0));
+
+        assertEquals(0, VehicleStats.monthRange(new java.util.HashSet<>(), now, 12).size());
+    }
+
+    @Test
     public void summarize_groupsByMonthAndItem() {
         List<Entry> entries = Arrays.asList(
                 TestData.fuel("2026-09-05", 1000, 40, 70000),

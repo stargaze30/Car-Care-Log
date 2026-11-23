@@ -56,6 +56,19 @@ public final class Format {
         return NumberFormat.getIntegerInstance(Locale.KOREA).format(won) + "원";
     }
 
+    /** 그래프 눈금용 짧은 금액. 예: 0, 5,000, 2.5만, 30만, 1.2억 */
+    public static String shortMoney(long won) {
+        if (won >= 100_000_000L) return trimDecimal(won / 100_000_000.0) + "억";
+        if (won >= 10_000L) return trimDecimal(won / 10_000.0) + "만";
+        return NumberFormat.getIntegerInstance(Locale.KOREA).format(won);
+    }
+
+    /** 소수점 한 자리까지, ".0"은 생략. */
+    public static String trimDecimal(double value) {
+        String text = String.format(Locale.KOREA, "%.1f", value);
+        return text.endsWith(".0") ? text.substring(0, text.length() - 2) : text;
+    }
+
     /** 예: "BMW M340i · 2023년식" (연식이 없으면 생략) */
     public static String vehicleDescription(Vehicle v) {
         String brand = Catalog.BRANDS.labelOf(v.logo);

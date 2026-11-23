@@ -27,6 +27,7 @@ app/src/main/java/com/carcare/nativeapp/
     ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
+    │   └── stats/chart/         직접 그린 그래프 View (StackedBarChartView, LineChartView, ChartMath)
     └── editor/                  입력창 (기록, 차량, 교체 주기). VehicleForm은 등록 화면과 공용
 
 app/src/main/res/layout/
@@ -68,6 +69,15 @@ app/src/main/res/layout/
 `domain/Catalog.java`의 목록에 `new Choice("key", "표시 이름")` 한 줄. key는 DB에 저장되므로 한 번 정하면 바꾸지 마세요.
 그 브랜드의 차종 자동완성은 `domain/VehicleModels.java`에 `put("key", "차종1", "차종2", …)`.
 
+### 모양·색 바꾸기
+- 창(대화상자·달력·펼침 목록) 모서리: `res/values/dimens.xml`의 `window_corner`, 카드 모서리: `card_corner`
+- 그래프 색: `colors.xml`의 `chart_fuel` / `chart_maintenance` / `chart_tuning` (라이트·다크 각각). 색약 구분 검증을 거친 값이니 바꿀 때 주의하세요.
+
+### 그래프 추가
+`ui/stats/chart/`의 View를 XML에 넣고 `setData(...)`로 값을 넘깁니다. 계산은 `domain/VehicleStats`에 두면 단위 테스트가 쉽습니다.
+- 막대(여러 계열 누적): `StackedBarChartView` — `Bar(이름, 값1, 값2, …)` 목록 + 계열 색
+- 꺾은선(한 계열): `LineChartView` — `Point(이름, 값)` 목록 + 평균선(선택)
+
 ### 날짜 입력 칸 추가
 XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields.attach(칸, FragmentManager, "제목")`.
 입력창(DialogFragment) 안이면 `getChildFragmentManager()`를 넘기세요.
@@ -96,11 +106,12 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 ```sh
 ./gradlew assembleDebug              # APK 빌드
 ./gradlew testDebugUnitTest          # 계산·검증·백업 단위 테스트 (에뮬레이터 불필요, 수 초)
-./gradlew connectedDebugAndroidTest  # 기기/에뮬레이터에서 DB·화면 테스트
+./gradlew connectedDebugAndroidTest  # 기기/에뮬레이터에서 DB·화면 테스트 (⚠️ 끝나면 앱을 삭제함 → 기기의 기록도 사라짐)
 ./gradlew lintDebug                  # 코드 검사
 ```
 
 - 단위 테스트: `app/src/test/` — domain, backup
+- 기록을 지우지 않고 기기 테스트를 돌리려면: `./gradlew assembleDebug assembleDebugAndroidTest` 후 두 APK를 `adb install -r`로 설치하고 `adb shell am instrument -w com.carcare.nativeapp.test/androidx.test.runner.AndroidJUnitRunner`
 - 기기 테스트: `app/src/androidTest/` — **메모리 DB를 쓰므로 실제 휴대폰에서 돌려도 기록이 지워지지 않습니다.** `MigrationTest`는 옛 DB → 새 DB 업그레이드를 검사합니다.
 
 ## 버전 정보

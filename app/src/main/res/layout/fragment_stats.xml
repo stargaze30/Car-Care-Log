@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 통계 탭. 코드: ui/stats/StatsFragment.java -->
+<!-- 통계 탭. 코드: ui/stats/StatsFragment.java, 그래프: ui/stats/chart/ -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -13,6 +13,7 @@
 
         <TextView style="@style/Text.Title" android:text="내 차의 통계" />
 
+        <!-- 요약 -->
         <LinearLayout style="@style/Card">
             <TextView android:id="@+id/totalCost" style="@style/Text" android:textSize="21sp" android:textStyle="bold" />
             <TextView android:id="@+id/fuelAndMaintenance" style="@style/Text.Body" />
@@ -22,11 +23,45 @@
             <TextView android:id="@+id/costPerDistance" style="@style/Text.Body" />
         </LinearLayout>
 
-        <TextView style="@style/Text.Section" android:text="월별 지출" />
-        <LinearLayout android:id="@+id/monthList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-        <TextView android:id="@+id/monthEmpty" style="@style/Text.Body" android:text="기록이 쌓이면 월별 비용을 볼 수 있어요." />
+        <!-- 월별 지출: 누적 막대 -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:text="월별 지출" />
+            <TextView style="@style/Text.Caption" android:text="최근 12개월 · 막대를 누르면 그달 내역" />
+            <TextView android:id="@+id/monthLegend" style="@style/Text.Caption" android:layout_marginTop="4dp" />
+            <com.carcare.nativeapp.ui.stats.chart.StackedBarChartView
+                android:id="@+id/monthChart"
+                android:layout_width="match_parent"
+                android:layout_height="200dp"
+                android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/monthDetail" style="@style/Text.Body" android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/monthEmpty" style="@style/Text.Caption" android:text="기록이 쌓이면 월별 비용을 볼 수 있어요." />
+        </LinearLayout>
 
-        <TextView style="@style/Text.Section" android:text="정비 항목별 비용" />
-        <LinearLayout android:id="@+id/itemList" style="@style/Card" />
+        <!-- 연비 추이: 꺾은선 -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:text="연비 추이" />
+            <TextView style="@style/Text.Caption" android:text="주유할 때마다 계산한 구간 연비 · 점을 누르면 자세히" />
+            <TextView android:id="@+id/efficiencyLegend" style="@style/Text.Caption" android:layout_marginTop="4dp" />
+            <com.carcare.nativeapp.ui.stats.chart.LineChartView
+                android:id="@+id/efficiencyChart"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/efficiencyDetail" style="@style/Text.Body" android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/efficiencyEmpty" style="@style/Text.Caption" android:text="주유 기록이 2개 이상 쌓이면 연비 추이를 볼 수 있어요." />
+        </LinearLayout>
+
+        <!-- 정비 항목별 비용: 가로 막대 -->
+        <LinearLayout style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:text="정비 항목별 비용" />
+            <LinearLayout android:id="@+id/itemList" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView android:id="@+id/itemEmpty" style="@style/Text.Caption" android:text="정비 기록이 쌓이면 항목별 비용을 볼 수 있어요." />
+        </LinearLayout>
+
+        <!-- 월별 내역 (그래프와 같은 숫자를 표로) -->
+        <LinearLayout android:id="@+id/monthTableCard" style="@style/Card">
+            <TextView style="@style/Text.CardTitle" android:text="월별 내역" />
+            <LinearLayout android:id="@+id/monthTable" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

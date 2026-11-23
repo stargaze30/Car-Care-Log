@@ -8,4 +8,8 @@
     <color name="accent_container">#26375A</color>
     <color name="error">#F87171</color>
     <color name="divider">#374151</color>
+    <!-- 그래프 계열 색 (색약 구분 검증 완료). 순서: 주유, 정비, 튜닝 -->
+    <color name="chart_fuel">#3987E5</color>
+    <color name="chart_maintenance">#D95926</color>
+    <color name="chart_tuning">#199E70</color>
 </resources>
