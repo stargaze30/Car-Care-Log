@@ -33,7 +33,7 @@ import java.util.Map;
 
 /**
  * 통계 탭: 월별 지출(누적 막대, 3·6개월·직접 선택), 연비 추이(꺾은선), 정비 항목별 비용,
- * 지출 요약(올해·연도별·전체), 월별 내역 표.
+ * 지출 요약(올해·연도별·전체).
  * 레이아웃: fragment_stats.xml / 그래프: ui/stats/chart/
  */
 public class StatsFragment extends GarageFragment {
@@ -108,7 +108,6 @@ public class StatsFragment extends GarageFragment {
         renderMaintenanceItems();
         renderPeriodOptions();
         renderSummary();
-        renderMonthTable();
     }
 
     // ================================================================ 월별 지출
@@ -323,19 +322,6 @@ public class StatsFragment extends GarageFragment {
     private static String periodLabel(String key) {
         if (ALL_PERIOD.equals(key)) return "전체 기간";
         return key.equals(Ids.today().substring(0, 4)) ? "올해 (" + key + ")" : key + "년";
-    }
-
-    // ================================================================ 월별 내역 표
-
-    private void renderMonthTable() {
-        b.monthTable.removeAllViews();
-        Ui.visible(b.monthTableCard, !summary.months.isEmpty());
-        LayoutInflater inflater = getLayoutInflater();
-        for (Map.Entry<String, VehicleStats.MonthCost> month : summary.months.descendingMap().entrySet()) {
-            ItemLabelValueBinding row = ItemLabelValueBinding.inflate(inflater, b.monthTable, true);
-            row.label.setText(monthName(YearMonth.parse(month.getKey())));
-            row.value.setText(Format.money(month.getValue().total()));
-        }
     }
 
     // ================================================================ 도우미
