@@ -13,7 +13,7 @@
 
         <TextView style="@style/Text.Title" android:text="소모품과 정비" />
 
-        <!-- 내 차 정보: 타이어 사이즈·와이퍼 길이·부품번호 + 최근 엔진오일 규격(정비 기록에서 자동) -->
+        <!-- 내 차 정보: 엔진오일(정비 기록에서 자동)·타이어·와이퍼만 요약, 나머지는 "자세히 보기" -->
         <LinearLayout android:id="@+id/specCard" style="@style/Card">
             <LinearLayout
                 android:layout_width="match_parent"
@@ -24,10 +24,10 @@
                 <Button android:id="@+id/editSpecs" style="@style/Button.Link" android:layout_gravity="center_vertical" android:text="편집" />
             </LinearLayout>
             <LinearLayout android:id="@+id/specRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-            <TextView
-                android:id="@+id/specEmpty"
-                style="@style/Text.Caption"
-                android:text="타이어 사이즈, 와이퍼 길이, 부품번호를 적어 두면 정비소나 마트에서 바로 꺼내 볼 수 있어요." />
+            <!-- 배터리·부품번호·직접 추가한 항목: 처음엔 접혀 있음 -->
+            <LinearLayout android:id="@+id/specDetailRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
+            <Button android:id="@+id/toggleSpecDetails" style="@style/Button.Link" android:layout_gravity="start" android:layout_marginTop="4dp" android:text="자세히 보기" />
+            <TextView android:id="@+id/specEmpty" style="@style/Text.Caption" android:text="적어두면 앱에서 편하게 확인할 수 있어요." />
         </LinearLayout>
 
         <Button android:id="@+id/addMaintenance" style="@style/Button.Primary" android:text="+ 정비 기록" />

@@ -93,7 +93,8 @@ app/src/main/res/layout/
 관리 탭 "+ 정비 항목 추가"로 Rule을 만들면 자동으로 드롭다운에 나옵니다. 교체 주기(거리·기간)는 비워도 됩니다.
 
 ### 내 차 정보 항목 추가
-`domain/VehicleSpecs.java`의 `PRESETS`에 `{"key", "이름", "예: …"}` 한 줄. 편집 창과 관리 탭 카드에 자동으로 나옵니다.
+`domain/VehicleSpecs.java`의 `PRESETS`에 `new Preset("key", 묶음, "이름", "예: …")` 한 줄. 편집 창에는 묶음 소제목 아래 자동으로 나옵니다.
+`GROUP_OTHER` 묶음은 관리 탭 카드의 "자세히 보기"에, 타이어·와이퍼 묶음은 `tire()`·`wiper()` 요약 줄에 들어갑니다.
 
 ### 카드 머리말의 기간 선택 버튼
 `style="@style/Button.Dropdown"` 버튼 + `Ui.showMenu(버튼, 선택지, 고른위치 -> {...})`. 통계 탭의 월별 지출·지출 요약 참고.

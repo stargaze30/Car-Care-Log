@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 내 차 정보 한 줄: "타이어 (앞) ········ 225/45R18" (+ 작은 설명). 코드: ui/care/CareFragment -->
+<!-- 내 차 정보 한 줄: "타이어 ········ 앞뒤 225/45R18" (+ 작은 설명). 코드: ui/care/CareFragment -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

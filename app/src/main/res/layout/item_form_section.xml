@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 입력 창 안의 소제목 (예: 내 차 정보 편집의 "타이어", "와이퍼") -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Text.CardTitle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="20dp"
+    android:textColor="@color/ink" />

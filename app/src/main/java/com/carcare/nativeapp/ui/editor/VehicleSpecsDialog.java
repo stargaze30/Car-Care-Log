@@ -3,9 +3,11 @@ package com.carcare.nativeapp.ui.editor;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.FragmentManager;
+import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.databinding.DialogVehicleSpecsBinding;
 import com.carcare.nativeapp.databinding.ItemSpecCustomBinding;
@@ -20,7 +22,7 @@ import java.util.Map;
 
 /**
  * 내 차 정보 편집 창 (관리 탭 "내 차 정보" → 편집). 레이아웃: dialog_vehicle_specs.xml
- * 기본 항목(VehicleSpecs.PRESETS)은 값만, 직접 추가한 항목은 이름과 값을 입력합니다.
+ * 기본 항목(VehicleSpecs.PRESETS)은 묶음(타이어·와이퍼·그 밖의 정보)별 소제목 아래 값만, 직접 추가한 항목은 이름과 값을 입력합니다.
  * 값이 빈 줄은 저장하지 않습니다.
  */
 public class VehicleSpecsDialog extends EditorDialog {
@@ -54,12 +56,20 @@ public class VehicleSpecsDialog extends EditorDialog {
         Map<String, VehicleSpec> saved = new HashMap<>();
         for (VehicleSpec spec : garage.specs) saved.put(spec.id, spec);
 
-        for (String[] preset : VehicleSpecs.PRESETS) {
+        String group = null;
+        for (VehicleSpecs.Preset preset : VehicleSpecs.PRESETS) {
+            if (!preset.group.equals(group)) { // 묶음이 바뀌면 소제목 ("타이어", "와이퍼", "그 밖의 정보")
+                group = preset.group;
+                TextView section = (TextView) inflater.inflate(R.layout.item_form_section, form.presetRows, false);
+                section.setText(group);
+                if (form.presetRows.getChildCount() == 0) ((ViewGroup.MarginLayoutParams) section.getLayoutParams()).topMargin = 0;
+                form.presetRows.addView(section);
+            }
             ItemSpecInputBinding row = ItemSpecInputBinding.inflate(inflater, form.presetRows, true);
-            row.label.setText(preset[1]);
-            row.value.setHint(preset[2]);
-            row.value.setContentDescription(preset[1]);
-            VehicleSpec existing = saved.get(preset[0]);
+            row.label.setText(preset.label);
+            row.value.setHint(preset.hint);
+            row.value.setContentDescription(preset.fullLabel());
+            VehicleSpec existing = saved.get(preset.key);
             if (existing != null) row.value.setText(existing.value);
             presetRows.add(row);
         }
@@ -92,9 +102,9 @@ public class VehicleSpecsDialog extends EditorDialog {
     @Override
     protected SaveAction readForm() {
         List<VehicleSpec> specs = new ArrayList<>();
-        for (int i = 0; i < VehicleSpecs.PRESETS.length; i++) {
-            String[] preset = VehicleSpecs.PRESETS[i];
-            specs.add(spec(preset[0], preset[1], Ui.text(presetRows.get(i).value)));
+        for (int i = 0; i < VehicleSpecs.PRESETS.size(); i++) {
+            VehicleSpecs.Preset preset = VehicleSpecs.PRESETS.get(i);
+            specs.add(spec(preset.key, preset.fullLabel(), Ui.text(presetRows.get(i).value)));
         }
         for (ItemSpecCustomBinding row : customOrder) {
             String name = Ui.text(row.name);

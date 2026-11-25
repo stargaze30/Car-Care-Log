@@ -111,12 +111,13 @@ public final class SampleData {
 
             // 내 차 정보
             List<VehicleSpec> specs = new ArrayList<>();
-            specs.add(spec("tire_front", "타이어 (앞)", "225/45R17"));
-            specs.add(spec("tire_rear", "타이어 (뒤)", "225/45R17"));
-            specs.add(spec("wiper_driver", "와이퍼 (운전석)", "650mm (26인치)"));
-            specs.add(spec("wiper_passenger", "와이퍼 (조수석)", "400mm (16인치)"));
-            specs.add(spec("battery", "배터리 규격", "AGM 60Ah"));
-            specs.add(spec("cabin_filter", "에어컨필터 부품번호", "97133-L1000"));
+            specs.add(spec("tire_front", "225/45R17"));
+            specs.add(spec("tire_rear", "225/45R17"));
+            specs.add(spec("tire_name", "한국타이어 벤투스 S1 evo3"));
+            specs.add(spec("wiper_driver", "650mm (26인치)"));
+            specs.add(spec("wiper_passenger", "400mm (16인치)"));
+            specs.add(spec("battery", "AGM 60Ah"));
+            specs.add(spec("cabin_filter", "97133-L1000"));
             specs.add(spec(VehicleSpecs.CUSTOM_PREFIX + "tpms", "적정 공기압", "앞뒤 36 psi"));
             repo.saveSpecs(VEHICLE_ID, specs);
 
@@ -147,6 +148,10 @@ public final class SampleData {
         e.oilSpec = spec;
         e.oilLiters = liters;
         repo.saveEntry(e);
+    }
+
+    private static VehicleSpec spec(String presetKey, String value) {
+        return spec(presetKey, VehicleSpecs.preset(presetKey).fullLabel(), value);
     }
 
     private static VehicleSpec spec(String id, String label, String value) {
