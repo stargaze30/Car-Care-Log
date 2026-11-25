@@ -27,5 +27,24 @@ public final class Migrations {
         }
     };
 
-    public static final Migration[] ALL = {MIGRATION_1_2};
+    /**
+     * v2 → v3: 정비 상세(부품·엔진오일 규격) 열과 "내 차 정보" 표 추가.
+     * 표를 만드는 SQL은 app/schemas/.../3.json의 createSql을 그대로 옮겼습니다.
+     */
+    static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE entries ADD COLUMN partInfo TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE entries ADD COLUMN oilViscosity TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE entries ADD COLUMN oilSpec TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE entries ADD COLUMN oilLiters REAL NOT NULL DEFAULT 0");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `vehicle_specs` (`vehicleId` TEXT NOT NULL, `id` TEXT NOT NULL, "
+                    + "`label` TEXT NOT NULL, `value` TEXT NOT NULL, `orderIndex` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`vehicleId`, `id`), FOREIGN KEY(`vehicleId`) REFERENCES `vehicles`(`id`) "
+                    + "ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_vehicle_specs_vehicleId` ON `vehicle_specs` (`vehicleId`)");
+        }
+    };
+
+    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3};
 }

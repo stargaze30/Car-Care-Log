@@ -34,8 +34,31 @@
         <Spinner android:id="@+id/itemChoice" style="@style/Field" android:contentDescription="정비 항목" />
         <EditText android:id="@+id/item" style="@style/Field" android:contentDescription="튜닝 항목" android:hint="예: 휠 교체, 브레이스" android:inputType="textCapSentences" android:maxLength="200" />
 
+        <!-- 정비 전용: 사용 부품·제품. 엔진오일이면 "오일 제품명"으로 바뀌고 아래 오일 칸이 나타납니다. -->
+        <LinearLayout android:id="@+id/maintenanceDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/partLabel" style="@style/Label" android:text="사용 부품·제품 · 선택" />
+            <EditText android:id="@+id/partInfo" style="@style/Field" android:contentDescription="사용 부품·제품" android:hint="제품명이나 부품번호" android:inputType="text" android:maxLength="200" />
+
+            <LinearLayout android:id="@+id/oilFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
+                        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="점도 · 선택" />
+                        <EditText android:id="@+id/oilViscosity" style="@style/Field" android:contentDescription="오일 점도" android:hint="예: 0W-30" android:inputType="textCapCharacters" android:maxLength="40" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주입량 (L) · 선택" />
+                        <EditText android:id="@+id/oilLiters" style="@style/Field" android:contentDescription="오일 주입량" android:hint="예: 6.5" android:inputType="numberDecimal" />
+                    </LinearLayout>
+                </LinearLayout>
+                <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="오일 규격 · 선택" />
+                <EditText android:id="@+id/oilSpec" style="@style/Field" android:contentDescription="오일 규격" android:hint="예: BMW LL-04, API SP" android:inputType="textCapCharacters" android:maxLength="200" />
+            </LinearLayout>
+        </LinearLayout>
+
         <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/costLabel" style="@style/Label" android:text="비용 (원) · 필수" />
         <EditText android:id="@+id/cost" style="@style/Field" android:contentDescription="비용" android:inputType="number" />
+        <!-- 정비 전용: 같은 항목의 지난번 비용과 비교 (비용을 입력하는 동안 바로 바뀜) -->
+        <TextView android:id="@+id/costCompare" style="@style/Text.Caption" />
 
         <!-- 증상 전용 -->
         <LinearLayout android:id="@+id/symptomFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

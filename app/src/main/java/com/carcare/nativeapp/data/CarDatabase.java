@@ -8,6 +8,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 
 /**
  * Room DB 정의.
@@ -20,7 +21,8 @@ import com.carcare.nativeapp.data.entity.Vehicle;
  * </ol>
  * Migration 없이 version만 올리면 기존 사용자의 앱이 실행 중 종료됩니다.
  */
-@Database(entities = {Vehicle.class, Entry.class, Rule.class, Preferences.class}, version = 2, exportSchema = true)
+@Database(entities = {Vehicle.class, Entry.class, Rule.class, Preferences.class, VehicleSpec.class},
+        version = 3, exportSchema = true)
 public abstract class CarDatabase extends RoomDatabase {
     public static final String FILE_NAME = "car-care.db";
 

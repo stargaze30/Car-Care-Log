@@ -8,6 +8,7 @@
     카드 전체를 누르면 수정·삭제 창이 열립니다.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Card"
     android:clickable="true"
     android:focusable="true"
@@ -43,16 +44,18 @@
     <!-- 날짜 · 주행거리 -->
     <TextView android:id="@+id/meta" style="@style/Text.Caption" android:paddingTop="6dp" android:paddingBottom="0dp" />
 
-    <!-- 작은 칩: 주유량, 리터당 가격, 심각도, 해결 여부 -->
-    <LinearLayout
+    <!-- 정비에 쓴 부품·제품 (예: "오일 · 쉘 힐릭스 울트라") -->
+    <TextView android:id="@+id/part" style="@style/Text.Caption" android:paddingTop="2dp" android:paddingBottom="0dp" />
+
+    <!-- 작은 칩들 (코드에서 추가, 자리가 모자라면 다음 줄로):
+         주유량·리터당 가격 / 지난번 대비 비용·오일 점도·규격·주입량 / 심각도·해결 여부 -->
+    <com.google.android.material.chip.ChipGroup
         android:id="@+id/chips"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-        <TextView android:id="@+id/chip1" style="@style/Chip" android:layout_marginEnd="6dp" />
-        <TextView android:id="@+id/chip2" style="@style/Chip" />
-    </LinearLayout>
+        app:chipSpacingHorizontal="6dp"
+        app:chipSpacingVertical="6dp" />
 
     <TextView android:id="@+id/place" style="@style/Text.Body" android:paddingTop="8dp" android:paddingBottom="0dp" />
     <TextView android:id="@+id/address" style="@style/Text.Caption" android:paddingTop="0dp" android:paddingBottom="0dp" />

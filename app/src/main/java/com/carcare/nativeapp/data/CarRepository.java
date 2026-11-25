@@ -4,6 +4,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Validation;
@@ -54,6 +55,7 @@ public class CarRepository {
             if (s.vehicle == null) throw new IllegalStateException("선택한 차량이 없습니다.");
             s.entries = dao.entries(s.vehicle.id);
             s.rules = dao.rules(s.vehicle.id);
+            s.specs = dao.specs(s.vehicle.id);
             return s;
         });
     }
@@ -144,6 +146,24 @@ public class CarRepository {
 
     public void deleteRule(Rule rule) {
         dao.deleteRule(rule.vehicleId, rule.id);
+    }
+
+    // ---------------------------------------------------------------- 내 차 정보
+
+    /** 차량의 내 차 정보를 통째로 바꿉니다. 값이 빈 줄은 저장하지 않습니다. */
+    public void saveSpecs(String vehicleId, List<VehicleSpec> specs) {
+        for (VehicleSpec spec : specs) Validation.spec(spec);
+        db.runInTransaction(() -> {
+            if (dao.vehicle(vehicleId) == null) throw new IllegalArgumentException("차량이 없습니다.");
+            dao.deleteSpecs(vehicleId);
+            int order = 0;
+            for (VehicleSpec spec : specs) {
+                if (spec.value.isEmpty()) continue;
+                spec.vehicleId = vehicleId;
+                spec.orderIndex = order++;
+                dao.saveSpec(spec);
+            }
+        });
     }
 
     public List<Entry> entries(String vehicleId) {

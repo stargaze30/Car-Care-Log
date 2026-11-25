@@ -1,6 +1,11 @@
 package com.carcare.nativeapp.ui.editor;
 
 import android.content.Context;
+import android.graphics.Typeface;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,10 +14,13 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
+import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.RecordEditorBinding;
 import com.carcare.nativeapp.domain.Catalog;
+import com.carcare.nativeapp.domain.CostComparison;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
@@ -107,6 +115,8 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.item, type == RecordType.TUNING);            // 튜닝: 직접 입력
         Ui.visible(form.costLabel, type.hasCost());
         Ui.visible(form.cost, type.hasCost());
+        Ui.visible(form.maintenanceDetails, type == RecordType.MAINTENANCE);
+        Ui.visible(form.costCompare, type == RecordType.MAINTENANCE);
         Ui.visible(form.symptomFields, type == RecordType.SYMPTOM);
         Ui.visible(form.locationFields, type.hasLocation());
         Ui.visible(form.memoLabel, type.hasMemo());
@@ -125,6 +135,69 @@ public class RecordEditorDialog extends EditorDialog {
             maintenanceItems = MaintenanceItems.choicesFor(garage.rules, previous == null ? null : previous.item);
             String selected = previous == null ? MaintenanceItems.ENGINE_OIL : MaintenanceItems.normalize(previous.item);
             Ui.setOptions(form.itemChoice, maintenanceItems.toArray(new String[0]), Math.max(0, maintenanceItems.indexOf(selected)));
+            // 항목·날짜·비용이 바뀌면 오일 칸 표시와 지난번 비용 비교를 다시 계산
+            Ui.onSelected(form.itemChoice, position -> {
+                updateItemDetails();
+                updateCostComparison();
+            });
+            Ui.onTextChanged(form.cost, text -> updateCostComparison());
+            Ui.onTextChanged(form.date, text -> updateCostComparison());
+            updateItemDetails();
+        }
+    }
+
+    private String selectedMaintenanceItem() {
+        int position = form.itemChoice.getSelectedItemPosition();
+        return position < 0 || position >= maintenanceItems.size() ? "" : maintenanceItems.get(position);
+    }
+
+    /** 엔진오일이면 오일 칸(점도·주입량·규격)을 보여주고, 부품 칸 이름을 "오일 제품명"으로. */
+    private void updateItemDetails() {
+        boolean oil = MaintenanceItems.ENGINE_OIL.equals(selectedMaintenanceItem());
+        Ui.visible(form.oilFields, oil);
+        form.partLabel.setText(oil ? "오일 제품명 · 선택" : "사용 부품·제품 · 선택");
+        form.partInfo.setHint(oil ? "예: 쉘 힐릭스 울트라" : "제품명이나 부품번호");
+    }
+
+    /**
+     * 비용 칸 아래 안내: 같은 항목의 지난번 정비와 비교합니다(차별점 E).
+     * 예) "지난번 120,000원 · 6월 12일 · 블루핸즈 강남점" / "이번이 8% 더 비싸요"
+     */
+    private void updateCostComparison() {
+        String item = selectedMaintenanceItem();
+        String date = Ui.text(form.date).isEmpty() ? Ids.today() : Ui.text(form.date);
+        double odometer = parseOrZero(Ui.text(form.odometer));
+        String excludeId = previous == null ? "" : previous.id;
+        Entry last = CostComparison.previousService(garage.entries, item, date, format.toKm(odometer), excludeId);
+        if (last == null) {
+            Ui.textOrHide(form.costCompare, MaintenanceItems.OTHER.equals(item) ? "" : "이 항목의 첫 정비 기록이에요.");
+            return;
+        }
+        SpannableStringBuilder text = new SpannableStringBuilder("지난번 " + Format.money(last.cost) + " · " + Format.recordDate(last.date));
+        if (!last.place.isEmpty()) text.append(" · ").append(last.place);
+
+        long cost = (long) parseOrZero(Ui.text(form.cost));
+        if (cost > 0 && last.cost > 0) {
+            int percent = (int) Math.round(100.0 * (cost - last.cost) / last.cost);
+            String change = percent == 0 ? "지난번과 같아요"
+                    : "이번이 " + Math.abs(percent) + "% " + (percent > 0 ? "더 비싸요" : "더 저렴해요");
+            int color = ContextCompat.getColor(requireContext(),
+                    percent > 0 ? R.color.status_overdue : percent < 0 ? R.color.status_ok : R.color.muted);
+            text.append("\n");
+            int start = text.length();
+            text.append(change);
+            text.setSpan(new ForegroundColorSpan(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text.setSpan(new StyleSpan(Typeface.BOLD), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        Ui.visible(form.costCompare, true);
+        form.costCompare.setText(text);
+    }
+
+    private static double parseOrZero(String text) {
+        try {
+            return Double.parseDouble(text.trim());
+        } catch (RuntimeException e) {
+            return 0;
         }
     }
 
@@ -144,6 +217,10 @@ public class RecordEditorDialog extends EditorDialog {
         form.address.setText(previous.address);
         form.memo.setText(previous.text);
         form.resolved.setChecked(previous.resolved);
+        form.partInfo.setText(previous.partInfo);
+        form.oilViscosity.setText(previous.oilViscosity);
+        form.oilSpec.setText(previous.oilSpec);
+        form.oilLiters.setText(previous.oilLiters > 0 ? Format.plain(previous.oilLiters) : "");
     }
 
     @Override
@@ -157,7 +234,14 @@ public class RecordEditorDialog extends EditorDialog {
             e.odometer = format.toKm(Validation.number(Ui.text(form.odometer), "주행거리", false));
         }
         if (type == RecordType.MAINTENANCE) {
-            e.item = maintenanceItems.get(form.itemChoice.getSelectedItemPosition());
+            e.item = selectedMaintenanceItem();
+            e.partInfo = Ui.text(form.partInfo);
+            if (MaintenanceItems.ENGINE_OIL.equals(e.item)) {
+                e.oilViscosity = Ui.text(form.oilViscosity).toUpperCase(java.util.Locale.ROOT);
+                e.oilSpec = Ui.text(form.oilSpec);
+                String liters = Ui.text(form.oilLiters);
+                e.oilLiters = liters.isEmpty() ? 0 : Validation.number(liters, "오일 주입량", false);
+            }
         } else if (type == RecordType.TUNING) {
             e.item = Ui.text(form.item);
         }

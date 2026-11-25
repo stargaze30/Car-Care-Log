@@ -62,7 +62,7 @@ public class HistoryFragment extends GarageFragment {
         int count = 0;
         for (Entry e : g.entries) {
             if (!matchesFilter(e) || !searchableText(e).contains(query)) continue;
-            RecordCards.add(b.results, e, f, () -> openRecordEditor(e.recordType(), e));
+            RecordCards.add(b.results, e, g.entries, f, () -> openRecordEditor(e.recordType(), e));
             count++;
         }
         Ui.visible(b.empty, count == 0);

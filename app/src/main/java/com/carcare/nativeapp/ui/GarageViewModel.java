@@ -115,6 +115,13 @@ public class GarageViewModel extends AndroidViewModel {
         change(() -> repo.deleteRule(rule), null, null);
     }
 
+    // ================================================================ 내 차 정보
+
+    public void saveSpecs(String vehicleId, java.util.List<com.carcare.nativeapp.data.entity.VehicleSpec> specs,
+                          Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveSpecs(vehicleId, specs), onSaved, onError);
+    }
+
     // ================================================================ 백업
 
     public void buildJsonExport(Consumer<String> onReady) {

@@ -12,6 +12,24 @@
         android:padding="16dp">
 
         <TextView style="@style/Text.Title" android:text="소모품과 정비" />
+
+        <!-- 내 차 정보: 타이어 사이즈·와이퍼 길이·부품번호 + 최근 엔진오일 규격(정비 기록에서 자동) -->
+        <LinearLayout android:id="@+id/specCard" style="@style/Card">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextView style="@style/Text.CardTitle" android:layout_width="0dp" android:layout_weight="1" android:text="내 차 정보" />
+                <Button android:id="@+id/editSpecs" style="@style/Button.Link" android:layout_gravity="center_vertical" android:text="편집" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/specRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+            <TextView
+                android:id="@+id/specEmpty"
+                style="@style/Text.Caption"
+                android:text="타이어 사이즈, 와이퍼 길이, 부품번호를 적어 두면 정비소나 마트에서 바로 꺼내 볼 수 있어요." />
+        </LinearLayout>
+
         <Button android:id="@+id/addMaintenance" style="@style/Button.Primary" android:text="+ 정비 기록" />
         <Button android:id="@+id/addRule" style="@style/Button.Secondary" android:layout_marginBottom="8dp" android:text="+ 정비 항목 추가" />
 

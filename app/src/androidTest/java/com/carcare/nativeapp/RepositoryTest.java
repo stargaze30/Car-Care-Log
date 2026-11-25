@@ -15,8 +15,11 @@ import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.data.backup.BackupCodec;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.RecordType;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.json.JSONException;
 import org.junit.After;
@@ -152,23 +155,59 @@ public class RepositoryTest {
     }
 
     @Test
+    public void vehicleSpecs_skipEmptyValues_andReplaceWhole() {
+        String vehicleId = repo.snapshot().vehicle.id;
+        repo.saveSpecs(vehicleId, Arrays.asList(spec("tire_front", "타이어 (앞)", "225/45R18"),
+                spec("tire_rear", "타이어 (뒤)", "   "), spec("custom-1", "공기압", "36 psi")));
+        List<VehicleSpec> saved = repo.snapshot().specs;
+        assertEquals(2, saved.size());
+        assertEquals("tire_front", saved.get(0).id);
+        assertEquals("custom-1", saved.get(1).id);
+
+        repo.saveSpecs(vehicleId, Collections.singletonList(spec("battery", "배터리", "AGM 80Ah")));
+        assertEquals(1, repo.snapshot().specs.size());
+        assertThrows(IllegalArgumentException.class,
+                () -> repo.saveSpecs(vehicleId, Collections.singletonList(spec("custom-2", " ", "값"))));
+    }
+
+    private static VehicleSpec spec(String id, String label, String value) {
+        VehicleSpec spec = new VehicleSpec();
+        spec.id = id;
+        spec.label = label;
+        spec.value = value;
+        return spec;
+    }
+
+    @Test
     public void wholeJsonBackup_roundTrips() throws JSONException {
         Vehicle current = repo.snapshot().vehicle;
         current.modelYear = 2023;
         repo.saveVehicle(current, false);
-        for (RecordType type : RecordType.values()) repo.saveEntry(entry(type));
+        repo.saveSpecs(current.id, Collections.singletonList(spec("tire_front", "타이어 (앞)", "225/45R18")));
+        for (RecordType type : RecordType.values()) {
+            Entry e = entry(type);
+            if (type == RecordType.MAINTENANCE) {
+                e.item = "엔진오일 및 오일필터";
+                e.oilViscosity = "0W-30";
+                e.oilLiters = 4.5;
+            }
+            repo.saveEntry(e);
+        }
         String exported = BackupCodec.exportJson(repo);
         List<Entry> before = repo.snapshot().entries;
 
         BackupCodec.apply(repo, BackupCodec.parse(exported));
         GarageSnapshot after = repo.snapshot();
         assertEquals(2023, after.vehicle.modelYear);
+        assertEquals("225/45R18", after.specs.get(0).value);
         assertEquals(before.size(), after.entries.size());
         for (Entry e : before) {
             Entry restored = after.findEntry(e.id);
             assertNotNull(restored);
             assertEquals(e.text, restored.text);
             assertEquals(e.cost, restored.cost);
+            assertEquals(e.oilViscosity, restored.oilViscosity);
+            assertEquals(e.oilLiters, restored.oilLiters, 0);
         }
     }
 

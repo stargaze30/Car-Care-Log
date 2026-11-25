@@ -1,6 +1,7 @@
 package com.carcare.nativeapp.data.entity;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
@@ -42,6 +43,20 @@ public class Entry {
     @NonNull public String maintenanceId = "";
     /** 옛 웹 버전의 좌표·병합 ID 등을 위치 서비스 없이 보존하는 JSON. */
     @NonNull public String extraJson = "{}";
+
+    // ---- 정비 상세 (DB v3) ----
+    /** 사용한 부품·제품 이름이나 부품번호 (정비). 엔진오일이면 오일 제품명. */
+    @ColumnInfo(defaultValue = "")
+    @NonNull public String partInfo = "";
+    /** 엔진오일 점도. 예: 0W-30 */
+    @ColumnInfo(defaultValue = "")
+    @NonNull public String oilViscosity = "";
+    /** 엔진오일 인증 규격. 예: BMW LL-04, API SP */
+    @ColumnInfo(defaultValue = "")
+    @NonNull public String oilSpec = "";
+    /** 엔진오일 주입량(L). 0이면 입력 안 함. */
+    @ColumnInfo(defaultValue = "0")
+    public double oilLiters;
 
     public RecordType recordType() {
         return RecordType.fromKey(type);

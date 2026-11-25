@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 차 정보 편집 창. 기본 항목 + 직접 추가한 항목. 코드: ui/editor/VehicleSpecsDialog.java -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- 기본 항목 (VehicleSpecs.PRESETS): item_spec_input.xml이 하나씩 들어갑니다 -->
+        <LinearLayout android:id="@+id/presetRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+
+        <TextView style="@style/Text.CardTitle" android:layout_marginTop="20dp" android:text="직접 추가한 항목" />
+        <!-- item_spec_custom.xml이 하나씩 들어갑니다 -->
+        <LinearLayout android:id="@+id/customRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        <Button android:id="@+id/addCustom" style="@style/Button.Link" android:layout_gravity="start" android:text="+ 항목 추가" />
+
+        <TextView android:id="@+id/specsError" style="@style/FormError" />
+    </LinearLayout>
+</ScrollView>

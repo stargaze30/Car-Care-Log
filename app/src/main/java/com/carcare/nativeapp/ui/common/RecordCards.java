@@ -11,7 +11,10 @@ import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.ItemRecordBinding;
 import com.carcare.nativeapp.domain.Catalog;
+import com.carcare.nativeapp.domain.CostComparison;
+import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
+import java.util.List;
 
 /**
  * 기록 카드(item_record.xml)를 목록에 추가합니다. 가계부처럼 제목은 왼쪽, 금액은 오른쪽.
@@ -20,7 +23,10 @@ import com.carcare.nativeapp.domain.RecordType;
 public final class RecordCards {
     private RecordCards() {}
 
-    public static void add(LinearLayout parent, Entry e, Format format, Runnable onEdit) {
+    /**
+     * @param allEntries 같은 차량의 전체 기록 (정비 비용을 지난번과 비교할 때 씀)
+     */
+    public static void add(LinearLayout parent, Entry e, List<Entry> allEntries, Format format, Runnable onEdit) {
         ItemRecordBinding b = ItemRecordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, true);
         Context context = parent.getContext();
         RecordType type = e.recordType();
@@ -37,7 +43,14 @@ public final class RecordCards {
         if (type.tracksOdometer() && type != RecordType.ODOMETER) meta += " · " + format.distance(e.odometer);
         b.meta.setText(meta);
 
-        bindChips(b, e, context);
+        if (e.is(RecordType.MAINTENANCE) && !e.partInfo.isEmpty()) {
+            boolean oil = MaintenanceItems.ENGINE_OIL.equals(MaintenanceItems.normalize(e.item));
+            b.part.setText((oil ? "오일 · " : "부품 · ") + e.partInfo);
+            Ui.visible(b.part, true);
+        } else {
+            Ui.visible(b.part, false);
+        }
+        bindChips(b, e, allEntries, context);
         Ui.textOrHide(b.place, e.place.equals(heading(e)) ? "" : e.place); // 메모는 장소가 곧 제목
         Ui.textOrHide(b.address, e.address);
         Ui.textOrHide(b.memo, e.text);
@@ -51,22 +64,36 @@ public final class RecordCards {
         return "";
     }
 
-    private static void bindChips(ItemRecordBinding b, Entry e, Context context) {
-        String first = "";
-        String second = "";
-        int firstColor = ContextCompat.getColor(context, R.color.chip_neutral);
+    private static void bindChips(ItemRecordBinding b, Entry e, List<Entry> allEntries, Context context) {
+        b.chips.removeAllViews();
+        int neutral = ContextCompat.getColor(context, R.color.chip_neutral);
         if (e.is(RecordType.FUEL)) {
-            first = Format.number(e.liters) + " L";
-            if (e.liters > 0) second = "리터당 " + Format.money(Math.round(e.cost / e.liters));
+            addChip(b, Format.number(e.liters) + " L", neutral);
+            if (e.liters > 0) addChip(b, "리터당 " + Format.money(Math.round(e.cost / e.liters)), neutral);
+        } else if (e.is(RecordType.MAINTENANCE)) {
+            // 같은 항목의 지난번 정비와 비용 비교 (차별점 E)
+            CostComparison.Result compare = CostComparison.forEntry(allEntries, e);
+            if (compare != null) {
+                int p = compare.percent;
+                String text = p == 0 ? "지난번과 같음" : "지난번보다 " + Math.abs(p) + "% " + (p > 0 ? "↑" : "↓");
+                int color = p > 0 ? R.color.status_overdue_bg : p < 0 ? R.color.status_ok_bg : R.color.chip_neutral;
+                addChip(b, text, ContextCompat.getColor(context, color));
+            }
+            if (!e.oilViscosity.isEmpty()) addChip(b, e.oilViscosity, neutral);
+            if (!e.oilSpec.isEmpty()) addChip(b, e.oilSpec, neutral);
+            if (e.oilLiters > 0) addChip(b, Format.number(e.oilLiters) + " L", neutral);
         } else if (e.is(RecordType.SYMPTOM)) {
-            first = "심각도 " + Catalog.SEVERITIES.labelOf(e.severity);
-            firstColor = severityColor(context, e.severity);
-            second = e.resolved ? "해결됨" : "미해결";
+            addChip(b, "심각도 " + Catalog.SEVERITIES.labelOf(e.severity), severityColor(context, e.severity));
+            addChip(b, e.resolved ? "해결됨" : "미해결", neutral);
         }
-        Ui.textOrHide(b.chip1, first);
-        Ui.textOrHide(b.chip2, second);
-        tint(b.chip1, firstColor);
-        Ui.visible(b.chips, !first.isEmpty() || !second.isEmpty());
+        Ui.visible(b.chips, b.chips.getChildCount() > 0);
+    }
+
+    private static void addChip(ItemRecordBinding b, String text, int color) {
+        TextView chip = (TextView) LayoutInflater.from(b.chips.getContext()).inflate(R.layout.item_chip, b.chips, false);
+        chip.setText(text);
+        tint(chip, color);
+        b.chips.addView(chip);
     }
 
     /** 카드 제목. 항목명이 있으면 항목명, 없으면 종류별 기본 제목. 검색에도 쓰입니다. */

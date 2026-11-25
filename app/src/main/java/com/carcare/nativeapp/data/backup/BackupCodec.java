@@ -5,6 +5,7 @@ import com.carcare.nativeapp.data.CarRepository;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
@@ -59,6 +60,7 @@ public final class BackupCodec {
         public Vehicle vehicle;
         public List<Entry> entries = new ArrayList<>();
         public List<Rule> rules = new ArrayList<>();
+        public List<VehicleSpec> specs = new ArrayList<>();
     }
 
     // ================================================================ JSON 필드 이름 (웹 버전 호환)
@@ -125,6 +127,7 @@ public final class BackupCodec {
                 dao.saveVehicle(data.vehicle);
                 for (Entry e : data.entries) dao.saveEntry(e);
                 for (Rule r : data.rules) dao.saveRule(r);
+                for (VehicleSpec spec : data.specs) dao.saveSpec(spec);
             }
             repo.selectVehicle(plan.currentVehicleId);
         });
@@ -147,6 +150,7 @@ public final class BackupCodec {
         }
         renumberCollidingIds(result.entries);
         mergeEngineOilAndFilterPairs(result.entries);
+        if (settings.has("vehicleSpecs")) result.specs = parseSpecs(settings.getJSONArray("vehicleSpecs"), vehicleId);
         result.rules = settings.has("replacementRules")
                 ? parseRules(settings.getJSONArray("replacementRules"), vehicleId)
                 : MaintenanceItems.defaultRules(vehicleId);
@@ -202,6 +206,12 @@ public final class BackupCodec {
         e.text = text(o, textKey(type), "");
         e.place = text(o, placeKey(type), text(o, "locationName", text(o, "location", "")));
         e.address = text(o, "locationAddress", text(o, "locationRoadAddress", ""));
+        if (type == RecordType.MAINTENANCE) { // 앱 v3부터 내보냄
+            e.partInfo = text(o, "partInfo", "");
+            e.oilViscosity = text(o, "oilViscosity", "");
+            e.oilSpec = text(o, "oilSpec", "");
+            e.oilLiters = numeric(o, "oilLiters", false, 0);
+        }
         Validation.entry(e);
         return e;
     }
@@ -285,6 +295,26 @@ public final class BackupCodec {
             if ((!extra.has(field) || extra.isNull(field)) && other.has(field)) extra.put(field, other.get(field));
         }
         keep.extraJson = extra.toString();
+    }
+
+    /** 내 차 정보 (앱 v3부터). */
+    private static List<VehicleSpec> parseSpecs(JSONArray array, String vehicleId) throws JSONException {
+        if (array.length() > MAX_RULES) throw new JSONException("내 차 정보가 너무 많습니다.");
+        List<VehicleSpec> specs = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject o = array.getJSONObject(i);
+            VehicleSpec spec = new VehicleSpec();
+            spec.vehicleId = vehicleId;
+            spec.id = Validation.required(text(o, "id", ""), "내 차 정보 ID");
+            if (!ids.add(spec.id)) throw new JSONException("내 차 정보 ID가 중복됩니다.");
+            spec.label = text(o, "label", "");
+            spec.value = text(o, "value", "");
+            spec.orderIndex = o.optInt("orderIndex", i);
+            Validation.spec(spec);
+            specs.add(spec);
+        }
+        return specs;
     }
 
     /** 같은 항목의 교체 주기가 여러 개면 하나로 합칩니다. */
@@ -372,6 +402,13 @@ public final class BackupCodec {
         }
         settings.put("replacementRules", rules);
 
+        JSONArray specs = new JSONArray();
+        for (VehicleSpec spec : dao.specs(v.id)) {
+            specs.put(new JSONObject().put("id", spec.id).put("label", spec.label).put("value", spec.value)
+                    .put("orderIndex", spec.orderIndex));
+        }
+        settings.put("vehicleSpecs", specs);
+
         JSONObject data = new JSONObject().put("version", 1).put("settings", settings);
         for (RecordType type : RecordType.values()) data.put(type.key, new JSONArray());
         for (Entry e : dao.entries(v.id)) data.getJSONArray(e.type).put(entryJson(e));
@@ -391,6 +428,10 @@ public final class BackupCodec {
         if (type.hasLocation()) {
             j.put(placeKey(type), e.place);
             j.put("locationName", e.place).put("locationAddress", e.address);
+        }
+        if (type == RecordType.MAINTENANCE) {
+            j.put("partInfo", e.partInfo).put("oilViscosity", e.oilViscosity).put("oilSpec", e.oilSpec)
+                    .put("oilLiters", e.oilLiters);
         }
         if (type == RecordType.SYMPTOM) {
             j.put("category", e.category).put("severity", e.severity).put("resolved", e.resolved);

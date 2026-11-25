@@ -5,11 +5,15 @@ import com.carcare.nativeapp.data.CarRepository;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
+import com.carcare.nativeapp.domain.VehicleSpecs;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -60,12 +64,17 @@ public final class SampleData {
             }
 
             // 정비: 관리 탭에서 여러 상태(관리 중·임박·지남)가 보이도록 날짜를 골랐습니다.
-            maintenance(repo, start, today.minusDays(350), MaintenanceItems.ENGINE_OIL, 115000, "블루핸즈 강남점", "서울 강남구 테헤란로 1");
-            maintenance(repo, start, today.minusDays(170), MaintenanceItems.ENGINE_OIL, 120000, "블루핸즈 강남점", "서울 강남구 테헤란로 1");
+            Entry oldOil = maintenance(repo, start, today.minusDays(350), MaintenanceItems.ENGINE_OIL, 105000, "블루핸즈 강남점", "서울 강남구 테헤란로 1");
+            oil(repo, oldOil, "현대 엑스티어 울트라 프로텍션", "5W-30", "API SP", 4.2);
+            Entry lastOil = maintenance(repo, start, today.minusDays(170), MaintenanceItems.ENGINE_OIL, 120000, "블루핸즈 강남점", "서울 강남구 테헤란로 1");
+            oil(repo, lastOil, "쉘 힐릭스 울트라", "0W-30", "API SP, ACEA C2", 4.2);
             maintenance(repo, start, today.minusDays(400), "에어컨필터", 25000, "", "");
             maintenance(repo, start, today.minusDays(230), "타이어 위치교환", 30000, "타이어뱅크 역삼점", "");
             maintenance(repo, start, today.minusDays(200), "와이퍼", 35000, "", "");
-            maintenance(repo, start, today.minusDays(90), "브레이크패드", 260000, "블루핸즈 강남점", "");
+            Entry pads = maintenance(repo, start, today.minusDays(90), "브레이크패드", 260000, "블루핸즈 강남점", "");
+            pads.partInfo = "현대모비스 58101-AAA00";
+            repo.saveEntry(pads);
+            maintenance(repo, start, today.minusDays(320), "브레이크패드", 210000, "동네 카센터", "");
             maintenance(repo, start, today.minusDays(300), "배터리", 140000, "", "");
 
             Entry wheel = entry(RecordType.TUNING, today.minusDays(140), odometerOn(start, today.minusDays(140)));
@@ -100,6 +109,17 @@ public final class SampleData {
 
             repo.saveEntry(entry(RecordType.ODOMETER, today.minusDays(1), odometerOn(start, today.minusDays(1))));
 
+            // 내 차 정보
+            List<VehicleSpec> specs = new ArrayList<>();
+            specs.add(spec("tire_front", "타이어 (앞)", "225/45R17"));
+            specs.add(spec("tire_rear", "타이어 (뒤)", "225/45R17"));
+            specs.add(spec("wiper_driver", "와이퍼 (운전석)", "650mm (26인치)"));
+            specs.add(spec("wiper_passenger", "와이퍼 (조수석)", "400mm (16인치)"));
+            specs.add(spec("battery", "배터리 규격", "AGM 60Ah"));
+            specs.add(spec("cabin_filter", "에어컨필터 부품번호", "97133-L1000"));
+            specs.add(spec(VehicleSpecs.CUSTOM_PREFIX + "tpms", "적정 공기압", "앞뒤 36 psi"));
+            repo.saveSpecs(VEHICLE_ID, specs);
+
             // 사용자가 추가한 정비 항목 예시 (주기 없이 이름만)
             Rule washer = new Rule();
             washer.vehicleId = VEHICLE_ID;
@@ -110,14 +130,31 @@ public final class SampleData {
         });
     }
 
-    private static void maintenance(CarRepository repo, LocalDate start, LocalDate date, String item, long cost,
-                                    String place, String address) {
+    private static Entry maintenance(CarRepository repo, LocalDate start, LocalDate date, String item, long cost,
+                                     String place, String address) {
         Entry e = entry(RecordType.MAINTENANCE, date, odometerOn(start, date));
         e.item = item;
         e.cost = cost;
         e.place = place;
         e.address = address;
         repo.saveEntry(e);
+        return e;
+    }
+
+    private static void oil(CarRepository repo, Entry e, String product, String viscosity, String spec, double liters) {
+        e.partInfo = product;
+        e.oilViscosity = viscosity;
+        e.oilSpec = spec;
+        e.oilLiters = liters;
+        repo.saveEntry(e);
+    }
+
+    private static VehicleSpec spec(String id, String label, String value) {
+        VehicleSpec spec = new VehicleSpec();
+        spec.id = id;
+        spec.label = label;
+        spec.value = value;
+        return spec;
     }
 
     /** 하루 평균 40km를 탄다고 가정한 그날의 누적 주행거리. */

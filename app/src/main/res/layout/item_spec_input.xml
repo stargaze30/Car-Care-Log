@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 차 정보 편집: 기본 항목 한 줄 (이름 + 값). saveEnabled=false: 같은 id가 여러 줄이라 화면 회전 복원을 끔 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/label" style="@style/Label" />
+    <EditText android:id="@+id/value" style="@style/Field" android:inputType="text" android:maxLength="100" android:saveEnabled="false" />
+</LinearLayout>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 차 정보 편집: 직접 추가한 항목 한 줄 (이름 | 값 | 삭제) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+    <EditText
+        android:id="@+id/name"
+        style="@style/Field"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:layout_marginEnd="8dp"
+        android:contentDescription="항목 이름"
+        android:hint="항목 이름"
+        android:inputType="text"
+        android:maxLength="100"
+        android:saveEnabled="false" />
+    <EditText
+        android:id="@+id/value"
+        style="@style/Field"
+        android:layout_width="0dp"
+        android:layout_weight="1.3"
+        android:contentDescription="값"
+        android:hint="값"
+        android:inputType="text"
+        android:maxLength="100"
+        android:saveEnabled="false" />
+    <Button android:id="@+id/remove" style="@style/Button.Link" android:layout_gravity="center_vertical" android:text="삭제" />
+</LinearLayout>

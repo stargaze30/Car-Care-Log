@@ -65,6 +65,22 @@ public class BackupCodecTest {
     }
 
     @Test
+    public void oilDetailsAndVehicleSpecs_areRead() throws JSONException {
+        String json = "{\"version\":1,\"settings\":{\"vehicleName\":\"A\",\"currentOdometer\":0,"
+                + "\"vehicleSpecs\":[{\"id\":\"tire_front\",\"label\":\"타이어 (앞)\",\"value\":\"225/45R18\",\"orderIndex\":0}]},"
+                + "\"fuelRecords\":[],\"notes\":[],\"maintenanceRecords\":["
+                + "{\"id\":\"m1\",\"date\":\"2026-01-01\",\"odometer\":5000,\"item\":\"엔진오일 및 오일필터\",\"cost\":100000,"
+                + "\"partInfo\":\"쉘 힐릭스\",\"oilViscosity\":\"0W-30\",\"oilSpec\":\"API SP\",\"oilLiters\":4.5}]}";
+        BackupCodec.VehicleData data = BackupCodec.parse(json).vehicles.get(0);
+        Entry oil = data.entries.get(0);
+        assertEquals("쉘 힐릭스", oil.partInfo);
+        assertEquals("0W-30", oil.oilViscosity);
+        assertEquals(4.5, oil.oilLiters, 0);
+        assertEquals(1, data.specs.size());
+        assertEquals("225/45R18", data.specs.get(0).value);
+    }
+
+    @Test
     public void invalidBackups_areRejected() {
         assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":2,\"vehicles\":[]}"));
         assertThrows(JSONException.class, () -> BackupCodec.parse("{\"schemaVersion\":3,\"vehicles\":[]}"));

@@ -18,6 +18,8 @@ public final class Validation {
     public static final int MAX_ADDRESS_LENGTH = 500;
     public static final int MAX_TEXT_LENGTH = 10000;
     public static final int MAX_INTERVAL_MONTHS = 1200;
+    public static final double MAX_OIL_LITERS = 30;
+    public static final int MAX_SPEC_LENGTH = 100;
 
     public static String required(String value, String label) {
         String trimmed = value == null ? "" : value.trim();
@@ -119,6 +121,15 @@ public final class Validation {
                 || e.text.length() > MAX_TEXT_LENGTH) {
             throw new IllegalArgumentException("입력 내용이 너무 깁니다.");
         }
+        e.partInfo = e.partInfo == null ? "" : e.partInfo.trim();
+        e.oilViscosity = e.oilViscosity == null ? "" : e.oilViscosity.trim();
+        e.oilSpec = e.oilSpec == null ? "" : e.oilSpec.trim();
+        if (e.partInfo.length() > MAX_PLACE_LENGTH || e.oilViscosity.length() > 40 || e.oilSpec.length() > MAX_PLACE_LENGTH) {
+            throw new IllegalArgumentException("부품·오일 정보가 너무 깁니다.");
+        }
+        if (!Double.isFinite(e.oilLiters) || e.oilLiters < 0 || e.oilLiters > MAX_OIL_LITERS) {
+            throw new IllegalArgumentException("오일 주입량은 0~" + (int) MAX_OIL_LITERS + "L로 입력해 주세요.");
+        }
         // 장소명·주소는 일부러 필수 검사를 하지 않습니다.
     }
 
@@ -127,6 +138,15 @@ public final class Validation {
         checkNumber(v.odometer, "주행거리", false);
         modelYear(v.modelYear);
         if (!v.registrationDate.isEmpty()) date(v.registrationDate);
+    }
+
+    /** 내 차 정보 한 줄: 이름은 필수, 값은 100자 이하. */
+    public static void spec(com.carcare.nativeapp.data.entity.VehicleSpec spec) {
+        spec.label = required(spec.label, "항목 이름");
+        spec.value = spec.value == null ? "" : spec.value.trim();
+        if (spec.label.length() > MAX_SPEC_LENGTH || spec.value.length() > MAX_SPEC_LENGTH) {
+            throw new IllegalArgumentException("내 차 정보는 100자 이하로 입력해 주세요.");
+        }
     }
 
     public static final int OLDEST_MODEL_YEAR = 1950;

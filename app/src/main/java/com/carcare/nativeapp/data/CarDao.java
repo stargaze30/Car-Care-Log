@@ -7,6 +7,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import java.util.List;
 
 /** Room SQL. 화면에서 직접 부르지 말고 CarRepository를 거치세요(검증·트랜잭션 때문). */
@@ -29,6 +30,9 @@ public interface CarDao {
     @Query("SELECT * FROM preferences WHERE id = 1")
     Preferences preferences();
 
+    @Query("SELECT * FROM vehicle_specs WHERE vehicleId = :vehicleId ORDER BY orderIndex, id")
+    List<VehicleSpec> specs(String vehicleId);
+
     // ---- 저장 (있으면 수정, 없으면 추가) ----
     @Upsert
     void saveVehicle(Vehicle vehicle);
@@ -42,6 +46,9 @@ public interface CarDao {
     @Upsert
     void savePreferences(Preferences preferences);
 
+    @Upsert
+    void saveSpec(VehicleSpec spec);
+
     // ---- 삭제 ----
     @Query("DELETE FROM entries WHERE vehicleId = :vehicleId AND id = :id")
     void deleteEntry(String vehicleId, String id);
@@ -49,6 +56,9 @@ public interface CarDao {
     /** 정비 기록을 지울 때 그 기록을 가리키던 증상 기록의 연결을 끊습니다. */
     @Query("UPDATE entries SET maintenanceId = '' WHERE vehicleId = :vehicleId AND maintenanceId = :id")
     void detachMaintenance(String vehicleId, String id);
+
+    @Query("DELETE FROM vehicle_specs WHERE vehicleId = :vehicleId")
+    void deleteSpecs(String vehicleId);
 
     @Query("DELETE FROM rules WHERE vehicleId = :vehicleId AND id = :id")
     void deleteRule(String vehicleId, String id);

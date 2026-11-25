@@ -4,6 +4,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
+import com.carcare.nativeapp.data.entity.VehicleSpec;
 import java.util.List;
 
 /**
@@ -19,6 +20,8 @@ public final class GarageSnapshot {
     public List<Entry> entries;
     /** 선택된 차량의 교체 주기. */
     public List<Rule> rules;
+    /** 선택된 차량의 내 차 정보 (타이어 사이즈 등). */
+    public List<VehicleSpec> specs;
 
     public Entry findEntry(String id) {
         for (Entry e : entries) if (e.id.equals(id)) return e;

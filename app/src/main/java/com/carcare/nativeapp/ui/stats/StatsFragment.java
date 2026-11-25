@@ -257,6 +257,8 @@ public class StatsFragment extends GarageFragment {
             row.label.setText(item.getKey());
             row.value.setText(Format.money(item.getValue()));
             row.bar.setProgress((int) (1000.0 * item.getValue() / max));
+            int count = summary.maintenanceCountByItem.getOrDefault(item.getKey(), 1);
+            row.detail.setText(count + "회 · 평균 " + Format.money(Math.round((double) item.getValue() / count)));
         }
     }
 

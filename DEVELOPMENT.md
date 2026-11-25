@@ -10,6 +10,8 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── RecordType.java          기록 종류(주유·정비·…)와 종류별 입력 칸 여부
 │   ├── Catalog.java             선택지 목록 (유종, 브랜드, 증상 분류, 테마 …)
 │   ├── VehicleModels.java       브랜드별 대표 차종 (자동완성)
+│   ├── VehicleSpecs.java        내 차 정보 기본 항목, 최근 엔진오일 정보
+│   ├── CostComparison.java      같은 정비 항목의 지난번 비용과 비교
 │   ├── Validation.java          입력값 검사 + 한국어 오류 메시지
 │   ├── MaintenanceItems.java    정비 항목 이름, 기본 교체 주기
 │   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산
@@ -90,6 +92,9 @@ app/src/main/res/layout/
 정비 기록의 항목 드롭다운 = 차량의 정비 항목(Rule) + "기타" (`MaintenanceItems.choicesFor`).
 관리 탭 "+ 정비 항목 추가"로 Rule을 만들면 자동으로 드롭다운에 나옵니다. 교체 주기(거리·기간)는 비워도 됩니다.
 
+### 내 차 정보 항목 추가
+`domain/VehicleSpecs.java`의 `PRESETS`에 `{"key", "이름", "예: …"}` 한 줄. 편집 창과 관리 탭 카드에 자동으로 나옵니다.
+
 ### 카드 머리말의 기간 선택 버튼
 `style="@style/Button.Dropdown"` 버튼 + `Ui.showMenu(버튼, 선택지, 고른위치 -> {...})`. 통계 탭의 월별 지출·지출 요약 참고.
 
@@ -111,6 +116,7 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 |---|---|---|
 | 1 | 최초 (vehicles, entries, rules, preferences) | — |
 | 2 | vehicles.modelYear (연식) 추가 | `MIGRATION_1_2` |
+| 3 | entries에 partInfo·oilViscosity·oilSpec·oilLiters, vehicle_specs(내 차 정보) 표 추가 | `MIGRATION_2_3` |
 
 DB 버전을 올리면 이 표와 `androidTest/MigrationTest`에 한 줄씩 추가하세요.
 

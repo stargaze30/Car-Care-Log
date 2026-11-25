@@ -28,7 +28,7 @@ public class MigrationTest {
             InstrumentationRegistry.getInstrumentation(), CarDatabase.class);
 
     @Test
-    public void v1ToV2_keepsVehiclesAndRecords_andAddsEmptyModelYear() throws IOException {
+    public void v1ToLatest_keepsVehiclesAndRecords_andAddsEmptyNewColumns() throws IOException {
         try (SupportSQLiteDatabase v1 = helper.createDatabase(TEST_DB, 1)) {
             v1.execSQL("INSERT INTO vehicles (id, name, model, logo, odometer, registrationDate, unit, theme) "
                     + "VALUES ('car', 'M340i', 'BMW M340i', 'bmw', 18420, '', 'km', 'system')");
@@ -39,17 +39,39 @@ public class MigrationTest {
             v1.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme) VALUES (1, 'car', 'km', 'system')");
         }
 
-        // validateDroppedTables = true: Room이 기대하는 v2 구조와 정확히 같은지까지 검사
-        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 2, true, Migrations.ALL)) {
+        // 1 → 2 → 3 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
+        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 3, true, Migrations.ALL)) {
             try (Cursor c = v2.query("SELECT name, logo, modelYear FROM vehicles WHERE id = 'car'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals("M340i", c.getString(0));
                 assertEquals("bmw", c.getString(1));
                 assertEquals(0, c.getInt(2));
             }
-            try (Cursor c = v2.query("SELECT cost FROM entries WHERE id = 'e1'")) {
+            try (Cursor c = v2.query("SELECT cost, partInfo, oilLiters FROM entries WHERE id = 'e1'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals(80000, c.getLong(0));
+                assertEquals("", c.getString(1));
+                assertEquals(0, c.getDouble(2), 0);
+            }
+            try (Cursor c = v2.query("SELECT COUNT(*) FROM vehicle_specs")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(0, c.getInt(0));
+            }
+        }
+    }
+
+    @Test
+    public void v2ToV3_keepsModelYear_andSpecsTableWorks() throws IOException {
+        try (SupportSQLiteDatabase v2 = helper.createDatabase(TEST_DB + "-2", 2)) {
+            v2.execSQL("INSERT INTO vehicles (id, name, model, logo, modelYear, odometer, registrationDate, unit, theme) "
+                    + "VALUES ('car', '아반떼', '아반떼', 'hyundai', 2022, 30000, '', 'km', 'system')");
+        }
+        try (SupportSQLiteDatabase v3 = helper.runMigrationsAndValidate(TEST_DB + "-2", 3, true, Migrations.ALL)) {
+            v3.execSQL("INSERT INTO vehicle_specs (vehicleId, id, label, value, orderIndex) "
+                    + "VALUES ('car', 'tire_front', '타이어 (앞)', '225/45R18', 0)");
+            try (Cursor c = v3.query("SELECT modelYear FROM vehicles WHERE id = 'car'")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(2022, c.getInt(0));
             }
         }
     }

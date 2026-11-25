@@ -111,6 +111,8 @@ public final class VehicleStats {
         public final TreeMap<String, MonthCost> months = new TreeMap<>();
         /** 정비 항목별 누적 비용, 비싼 순. */
         public final List<Map.Entry<String, Long>> maintenanceByItem = new ArrayList<>();
+        /** 정비 항목별 정비 횟수 (평균 비용 = 누적 비용 ÷ 횟수). */
+        public final Map<String, Integer> maintenanceCountByItem = new TreeMap<>();
 
         public long totalCost() { return fuelCost + maintenanceCost + tuningCost; }
 
@@ -151,6 +153,7 @@ public final class VehicleStats {
                     s.maintenanceCost += e.cost;
                     month.maintenance += e.cost;
                     byItem.merge(MaintenanceItems.normalize(e.item), e.cost, Long::sum);
+                    s.maintenanceCountByItem.merge(MaintenanceItems.normalize(e.item), 1, Integer::sum);
                     break;
                 case TUNING:
                     s.tuningCost += e.cost;
