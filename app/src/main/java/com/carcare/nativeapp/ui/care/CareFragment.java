@@ -38,7 +38,7 @@ public class CareFragment extends GarageFragment {
         b.editSpecs.setOnClickListener(v -> VehicleSpecsDialog.open(getParentFragmentManager()));
         b.toggleSpecDetails.setOnClickListener(v -> {
             showSpecDetails = !showSpecDetails;
-            updateSpecDetails(b.specDetailRows.getChildCount());
+            updateSpecDetails();
         });
     }
 
@@ -80,14 +80,15 @@ public class CareFragment extends GarageFragment {
         for (VehicleSpec spec : details) addSpecRow(b.specDetailRows, spec.label, spec.value, "");
         if (details.isEmpty()) showSpecDetails = false;
         Ui.visible(b.toggleSpecDetails, !details.isEmpty());
-        updateSpecDetails(details.size());
+        updateSpecDetails();
 
         Ui.visible(b.specEmpty, b.specRows.getChildCount() == 0 && details.isEmpty());
     }
 
-    private void updateSpecDetails(int count) {
+    private void updateSpecDetails() {
         Ui.visible(b.specDetailRows, showSpecDetails);
-        b.toggleSpecDetails.setText(showSpecDetails ? "간단히 보기" : "자세히 보기 (" + count + ")");
+        b.toggleSpecDetails.setText(showSpecDetails ? "간단히 보기" : "자세히 보기");
+        b.toggleSpecDetails.setIconResource(showSpecDetails ? R.drawable.ic_expand_less : R.drawable.ic_expand_more);
     }
 
     private void addSpecRow(ViewGroup parent, String label, String value, String note) {

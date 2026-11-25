@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     소모품 교체 시기 카드 (홈, 관리 탭). 코드: ui/common/DueCards.java
-    맨 위: 항목 이름 + 상태 칩 / 아래: 주행거리 기준, 기간 기준 막대 (item_due_basis.xml)
+    맨 위: 항목 이름 + [수정], 그 아래 상태 칩 / 아래: 주행거리 기준, 기간 기준 막대 (item_due_basis.xml)
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" style="@style/Card">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Card">
+    <!-- 맨 위: 항목 이름 ······ [수정] (내 차 정보 카드의 [편집]과 같은 자리) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -13,13 +16,20 @@
             android:id="@+id/item"
             style="@style/Text.CardTitle"
             android:layout_width="0dp"
-            android:layout_weight="1" />
-        <!-- 관리 중 / 교체 임박 / 교체 시기 지남 / 정비 기록 없음 / 주기 없음 / 사용 안 함 -->
-        <TextView android:id="@+id/status" style="@style/Chip" android:layout_marginStart="8dp" />
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1" />
+        <Button
+            android:id="@+id/edit"
+            style="@style/Button.Link.Icon"
+            android:layout_gravity="center_vertical"
+            android:layout_marginStart="8dp"
+            android:text="수정"
+            app:icon="@drawable/ic_edit" />
     </LinearLayout>
+    <!-- 관리 중 / 교체 임박 / 교체 시기 지남 / 정비 기록 없음 / 주기 없음 / 사용 안 함 -->
+    <TextView android:id="@+id/status" style="@style/Chip" android:layout_marginTop="2dp" android:layout_marginBottom="4dp" />
 
     <include android:id="@+id/distance" layout="@layout/item_due_basis" />
     <include android:id="@+id/time" layout="@layout/item_due_basis" />
-
-    <Button android:id="@+id/edit" style="@style/Button.Link" android:text="수정" />
 </LinearLayout>

@@ -26,5 +26,5 @@
         android:inputType="text"
         android:maxLength="100"
         android:saveEnabled="false" />
-    <Button android:id="@+id/remove" style="@style/Button.Link" android:layout_gravity="center_vertical" android:text="삭제" />
+    <Button android:id="@+id/remove" style="@style/Button.Link.Danger" android:layout_gravity="center_vertical" android:layout_marginStart="8dp" android:text="삭제" />
 </LinearLayout>

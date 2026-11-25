@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 관리 탭 (정비 항목과 교체 시기). 코드: ui/care/CareFragment.java -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -21,12 +22,12 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
                 <TextView style="@style/Text.CardTitle" android:layout_width="0dp" android:layout_weight="1" android:text="내 차 정보" />
-                <Button android:id="@+id/editSpecs" style="@style/Button.Link" android:layout_gravity="center_vertical" android:text="편집" />
+                <Button android:id="@+id/editSpecs" style="@style/Button.Link.Icon" android:layout_gravity="center_vertical" android:text="편집" app:icon="@drawable/ic_edit" />
             </LinearLayout>
             <LinearLayout android:id="@+id/specRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
             <!-- 배터리·부품번호·직접 추가한 항목: 처음엔 접혀 있음 -->
             <LinearLayout android:id="@+id/specDetailRows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone" />
-            <Button android:id="@+id/toggleSpecDetails" style="@style/Button.Link" android:layout_gravity="start" android:layout_marginTop="4dp" android:text="자세히 보기" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/toggleSpecDetails" style="@style/Button.Link.Icon" android:layout_gravity="start" android:layout_marginTop="10dp" android:text="자세히 보기" app:icon="@drawable/ic_expand_more" />
             <TextView android:id="@+id/specEmpty" style="@style/Text.Caption" android:text="적어두면 앱에서 편하게 확인할 수 있어요." />
         </LinearLayout>
 

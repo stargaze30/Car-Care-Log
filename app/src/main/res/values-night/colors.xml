@@ -25,7 +25,4 @@
     <color name="status_overdue_bar">#E66767</color>
     <!-- 입력칸 제목의 "필수" 표시 -->
     <color name="required">#FF8A8A</color>
-    <!-- 테두리 버튼(편집·수정·취소 등)의 테두리와 글자 -->
-    <color name="button_stroke">#52525B</color>
-    <color name="button_text">#D4D4D8</color>
 </resources>
