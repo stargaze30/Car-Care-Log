@@ -1,19 +1,20 @@
 <resources>
-    <color name="background">#111827</color>
-    <color name="surface">#1F2937</color>
-    <color name="ink">#F3F4F6</color>
-    <color name="muted">#B8C3D6</color>
-    <color name="accent">#7BA8FF</color>
-    <color name="on_accent">#0B1B3F</color>
-    <color name="accent_container">#26375A</color>
+    <!-- 다크 모드 모노크롬: 주요 버튼은 흰 바탕에 검은 글자. -->
+    <color name="background">#121214</color>
+    <color name="surface">#1E1E21</color>
+    <color name="ink">#F4F4F5</color>
+    <color name="muted">#A1A1AA</color>
+    <color name="accent">#F4F4F5</color>
+    <color name="on_accent">#18181B</color>
+    <color name="accent_container">#34343A</color>
     <color name="error">#F87171</color>
-    <color name="divider">#374151</color>
+    <color name="divider">#34343A</color>
     <!-- 그래프 계열 색 (색약 구분 검증 완료). 순서: 주유, 정비, 튜닝 -->
     <color name="chart_fuel">#3987E5</color>
     <color name="chart_maintenance">#D95926</color>
     <color name="chart_tuning">#199E70</color>
     <!-- 칩·상태 색. 상태는 항상 글자(관리 중/임박/지남)와 함께 쓰고 색만으로 구분하지 않습니다. -->
-    <color name="chip_neutral">#2C3646</color>
+    <color name="chip_neutral">#2A2A2E</color>
     <color name="status_ok">#7FD67F</color>
     <color name="status_ok_bg">#16331C</color>
     <color name="status_soon">#F7C35A</color>

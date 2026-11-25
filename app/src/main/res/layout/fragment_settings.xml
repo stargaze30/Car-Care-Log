@@ -13,11 +13,30 @@
 
         <TextView style="@style/Text.Title" android:text="내 차에 맞게, 내 방식대로" />
 
-        <LinearLayout style="@style/Card">
-            <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:text="차량 정보" />
-            <TextView android:id="@+id/vehicleSummary" style="@style/Text.Body" />
-            <Button android:id="@+id/editVehicle" style="@style/Button.Secondary" android:text="차량 정보 수정" />
-            <Button android:id="@+id/switchVehicle" style="@style/Button.Secondary" android:text="차량 전환 / 추가" />
+        <!-- 차량 정보 수정. 차량 전환·추가는 화면 위 차량 버튼에서, 이름·차종은 홈에 이미 보여서 여기엔 수정 입구만 둡니다. -->
+        <LinearLayout
+            android:id="@+id/editVehicle"
+            style="@style/Card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+                <TextView style="@style/Text.CardTitle" android:textSize="20sp" android:paddingBottom="0dp" android:text="차량 정보 수정" />
+                <TextView style="@style/Text.Caption" android:paddingTop="4dp" android:paddingBottom="0dp" android:text="차종 · 연식 · 별명 · 주행거리 · 등록일" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:importantForAccessibility="no"
+                android:text="›"
+                android:textColor="@color/muted"
+                android:textSize="28sp" />
         </LinearLayout>
 
         <LinearLayout style="@style/Card">

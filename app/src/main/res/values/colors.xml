@@ -1,20 +1,21 @@
 <resources>
+    <!-- 포인트 컬러: 모노크롬(검정·회색·흰색). 계기판·실내 마감 느낌으로, 상태 색(빨강·노랑·초록)이 잘 보이게. -->
     <!-- 라이트 모드 색. 다크 모드는 values-night/colors.xml -->
-    <color name="background">#F5F7FB</color>
+    <color name="background">#F4F4F5</color>
     <color name="surface">#FFFFFF</color>
-    <color name="ink">#14213D</color>
-    <color name="muted">#627089</color>
-    <color name="accent">#2563EB</color>
+    <color name="ink">#18181B</color>
+    <color name="muted">#67676F</color>
+    <color name="accent">#1C1C1E</color>
     <color name="on_accent">#FFFFFF</color>
-    <color name="accent_container">#DCE7FF</color>
+    <color name="accent_container">#E7E7EA</color>
     <color name="error">#DC2626</color>
-    <color name="divider">#E2E8F0</color>
+    <color name="divider">#E4E4E7</color>
     <!-- 그래프 계열 색 (색약 구분 검증 완료). 순서: 주유, 정비, 튜닝 -->
     <color name="chart_fuel">#2A78D6</color>
     <color name="chart_maintenance">#EB6834</color>
     <color name="chart_tuning">#1BAF7A</color>
     <!-- 칩·상태 색. 상태는 항상 글자(관리 중/임박/지남)와 함께 쓰고 색만으로 구분하지 않습니다. -->
-    <color name="chip_neutral">#EEF1F6</color>
+    <color name="chip_neutral">#F0F0F2</color>
     <color name="status_ok">#0A7A0A</color>
     <color name="status_ok_bg">#E3F4E3</color>
     <color name="status_soon">#8A5A00</color>

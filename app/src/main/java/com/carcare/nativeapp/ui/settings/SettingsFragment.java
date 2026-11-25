@@ -10,13 +10,11 @@ import com.carcare.nativeapp.BuildConfig;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.ui.common.BackupPrompts;
-import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.ui.common.GarageFragment;
 import com.carcare.nativeapp.ui.common.Ui;
-import com.carcare.nativeapp.ui.editor.Pickers;
 import com.carcare.nativeapp.ui.editor.VehicleEditorDialog;
 
 /** 설정 탭: 차량 정보, 단위·테마, 백업/복원, 차량 삭제. 레이아웃: fragment_settings.xml */
@@ -45,7 +43,6 @@ public class SettingsFragment extends GarageFragment {
             GarageSnapshot g = viewModel.current();
             if (g != null) VehicleEditorDialog.open(getParentFragmentManager(), g.vehicle.id);
         });
-        b.switchVehicle.setOnClickListener(v -> Pickers.chooseVehicle(requireActivity(), viewModel));
         b.saveDisplay.setOnClickListener(v -> saveDisplaySettings());
         b.exportJson.setOnClickListener(v -> exportJson());
         b.exportCsv.setOnClickListener(v -> exportCsv());
@@ -60,7 +57,6 @@ public class SettingsFragment extends GarageFragment {
 
     @Override
     protected void render(@NonNull GarageSnapshot g) {
-        b.vehicleSummary.setText(g.vehicle.name + "\n" + Format.vehicleDescription(g.vehicle));
         b.unitSpinner.setSelection(Catalog.DISTANCE_UNITS.indexOf(g.prefs.unit));
         b.themeSpinner.setSelection(Catalog.THEMES.indexOf(g.prefs.theme));
         Ui.visible(b.deleteVehicle, g.vehicles.size() > 1);
