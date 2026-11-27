@@ -5,6 +5,7 @@ import android.content.Context;
 import androidx.annotation.VisibleForTesting;
 import com.carcare.nativeapp.data.CarDatabase;
 import com.carcare.nativeapp.data.CarRepository;
+import com.carcare.nativeapp.notify.ReminderWorker;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -16,6 +17,13 @@ public class CarCareApp extends Application {
     /** DB 작업은 모두 이 스레드 하나에서 순서대로 실행됩니다. */
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private CarRepository repository;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        // 하루 한 번 교체 시기·주행거리를 확인하는 작업 (이미 예약돼 있으면 그대로)
+        ReminderWorker.scheduleDaily(this);
+    }
 
     public static CarCareApp from(Context context) {
         return (CarCareApp) context.getApplicationContext();

@@ -47,6 +47,10 @@ public final class SampleData {
             v.modelYear = 2022;
             v.odometer = START_ODOMETER;
             repo.saveVehicle(v, true); // 기본 정비 항목 16개 + 이 차량 선택
+            // 엔진오일은 "1주 전" 알림을 켜 둠 (개발용 카드의 "알림 지금 확인"으로 확인)
+            for (Rule rule : dao.rules(VEHICLE_ID)) {
+                if (MaintenanceItems.ENGINE_OIL.equals(rule.item)) repo.setReminder(VEHICLE_ID, rule.id, 7);
+            }
 
             // 주유: 10~19일마다, 구간 연비 10~16 km/L
             double previousOdometer = START_ODOMETER;

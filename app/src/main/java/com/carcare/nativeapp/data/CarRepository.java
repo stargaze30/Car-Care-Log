@@ -7,6 +7,7 @@ import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.data.entity.VehicleSpec;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
+import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -142,6 +143,27 @@ public class CarRepository {
     public void saveRule(Rule rule) {
         Validation.rule(rule);
         dao.saveRule(rule);
+    }
+
+    /** 정비 항목의 다음 교체 알림(며칠 전, -1은 끔)만 바꿉니다. */
+    public void setReminder(String vehicleId, String ruleId, int remindDays) {
+        if (!Reminders.isValidOption(remindDays)) throw new IllegalArgumentException("알림 설정을 확인해 주세요.");
+        db.runInTransaction(() -> {
+            for (Rule rule : dao.rules(vehicleId)) {
+                if (!rule.id.equals(ruleId)) continue;
+                rule.remindDays = remindDays;
+                dao.saveRule(rule);
+            }
+        });
+    }
+
+    /** 주행거리 기록이 오래되면 묻는 알림 켜기/끄기. */
+    public void setOdometerReminder(boolean enabled) {
+        db.runInTransaction(() -> {
+            Preferences prefs = dao.preferences();
+            prefs.odometerReminder = enabled;
+            dao.savePreferences(prefs);
+        });
     }
 
     public void deleteRule(Rule rule) {

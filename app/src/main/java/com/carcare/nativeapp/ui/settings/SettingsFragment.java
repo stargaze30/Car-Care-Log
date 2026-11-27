@@ -1,6 +1,8 @@
 package com.carcare.nativeapp.ui.settings;
 
+import android.content.Intent;
 import android.net.Uri;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
@@ -9,10 +11,12 @@ import androidx.annotation.NonNull;
 import com.carcare.nativeapp.BuildConfig;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
-import com.carcare.nativeapp.ui.common.BackupPrompts;
 import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.notify.Notifications;
+import com.carcare.nativeapp.notify.ReminderWorker;
+import com.carcare.nativeapp.ui.common.BackupPrompts;
 import com.carcare.nativeapp.ui.common.GarageFragment;
 import com.carcare.nativeapp.ui.common.Ui;
 import com.carcare.nativeapp.ui.editor.VehicleEditorDialog;
@@ -20,6 +24,8 @@ import com.carcare.nativeapp.ui.editor.VehicleEditorDialog;
 /** 설정 탭: 차량 정보, 단위·테마, 백업/복원, 차량 삭제. 레이아웃: fragment_settings.xml */
 public class SettingsFragment extends GarageFragment {
     private FragmentSettingsBinding b;
+    /** render() 중에 스위치 값을 바꿀 때 저장 이벤트가 생기지 않게. */
+    private boolean rendering;
 
     // 시스템 파일 선택기. 결과(Uri)를 받으면 실제 저장/읽기를 합니다.
     private final ActivityResultLauncher<String> saveJson = registerForActivityResult(
@@ -48,11 +54,29 @@ public class SettingsFragment extends GarageFragment {
         b.exportCsv.setOnClickListener(v -> exportCsv());
         b.importJson.setOnClickListener(v -> openBackup.launch(new String[]{"*/*"}));
         b.deleteVehicle.setOnClickListener(v -> confirmDeleteVehicle());
+        b.odometerReminder.setOnCheckedChangeListener((button, checked) -> {
+            if (!rendering) viewModel.setOdometerReminder(checked);
+        });
+        b.openNotificationSettings.setOnClickListener(v -> startActivity(
+                new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName())));
 
         // ⚠️ 개발용 샘플 데이터 (디버그 빌드에서만). 제출 전에 이 블록과 레이아웃의 devCard를 지우세요.
         Ui.visible(b.devCard, BuildConfig.DEBUG);
         b.fillSample.setOnClickListener(v -> viewModel.fillSampleData());
         b.removeSample.setOnClickListener(v -> viewModel.removeSampleData());
+        b.checkRemindersNow.setOnClickListener(v -> {
+            Notifications.requestPermissionIfNeeded(requireActivity());
+            ReminderWorker.runNow(requireContext());
+            Toast.makeText(requireContext(), "알림 조건을 확인했어요.", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // 안드로이드 설정에서 알림을 켜고 돌아오면 안내 버튼을 숨깁니다.
+        if (b != null) Ui.visible(b.openNotificationSettings, !Notifications.canPost(requireContext()));
     }
 
     @Override
@@ -60,6 +84,9 @@ public class SettingsFragment extends GarageFragment {
         b.unitSpinner.setSelection(Catalog.DISTANCE_UNITS.indexOf(g.prefs.unit));
         b.themeSpinner.setSelection(Catalog.THEMES.indexOf(g.prefs.theme));
         Ui.visible(b.deleteVehicle, g.vehicles.size() > 1);
+        rendering = true; // 화면에 값을 넣는 동안은 저장하지 않음
+        b.odometerReminder.setChecked(g.prefs.odometerReminder);
+        rendering = false;
     }
 
     private void saveDisplaySettings() {

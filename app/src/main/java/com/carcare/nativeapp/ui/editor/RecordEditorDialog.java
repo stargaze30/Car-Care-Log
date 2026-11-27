@@ -2,11 +2,11 @@ package com.carcare.nativeapp.ui.editor;
 
 import android.content.Context;
 import android.graphics.Typeface;
+import android.os.Bundle;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
-import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
@@ -18,15 +18,19 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.entity.Entry;
+import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.databinding.RecordEditorBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.CostComparison;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
+import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
 import com.carcare.nativeapp.domain.VehicleStats;
+import com.carcare.nativeapp.notify.Notifications;
 import com.carcare.nativeapp.ui.GarageViewModel;
+import com.carcare.nativeapp.ui.common.CalendarEvents;
 import com.carcare.nativeapp.ui.common.DateFields;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
@@ -48,6 +52,8 @@ public class RecordEditorDialog extends EditorDialog {
     private RecordEditorBinding form;
     /** 정비 항목 드롭다운 목록 (관리 탭의 정비 항목 + 기타). */
     private java.util.List<String> maintenanceItems = new java.util.ArrayList<>();
+    /** 저장한 기록. "캘린더에 추가"를 골랐으면 저장 뒤 캘린더 일정에 씁니다. */
+    @Nullable private Entry savedEntry;
 
     public static void open(FragmentManager fm, RecordType type, @Nullable String entryId) {
         RecordEditorDialog dialog = new RecordEditorDialog();
@@ -99,6 +105,9 @@ public class RecordEditorDialog extends EditorDialog {
     @Override
     protected void onSaved() {
         Toast.makeText(requireContext(), "저장했습니다.", Toast.LENGTH_SHORT).show();
+        if (savedEntry != null && form.addToCalendar.isChecked()) {
+            CalendarEvents.open(requireActivity(), garage.vehicle, savedEntry, garage.entries, format);
+        }
     }
 
     /** 기록 종류에 맞는 칸만 보여주고 라벨을 바꿉니다. */
@@ -121,6 +130,7 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.locationFields, type.hasLocation());
         Ui.visible(form.memoLabel, type.hasMemo());
         Ui.visible(form.memo, type.hasMemo());
+        Ui.visible(form.addToCalendar, type == RecordType.MAINTENANCE || type == RecordType.TUNING);
 
         form.placeLabel.setText(fuel ? "주유소명 · 선택" : type.hasItem() ? "정비소 / 장소명 · 선택" : "장소명 · 선택");
         form.memoLabel.setText(type.requiresText() ? "내용 · 필수" : "메모 · 선택");
@@ -136,14 +146,53 @@ public class RecordEditorDialog extends EditorDialog {
             String selected = previous == null ? MaintenanceItems.ENGINE_OIL : MaintenanceItems.normalize(previous.item);
             Ui.setOptions(form.itemChoice, maintenanceItems.toArray(new String[0]), Math.max(0, maintenanceItems.indexOf(selected)));
             // 항목·날짜·비용이 바뀌면 오일 칸 표시와 지난번 비용 비교를 다시 계산
+            Ui.setOptions(form.reminder, Reminders.OPTION_LABELS, 0);
             Ui.onSelected(form.itemChoice, position -> {
                 updateItemDetails();
                 updateCostComparison();
+                updateReminder();
+            });
+            Ui.onSelected(form.reminder, position -> {
+                if (Reminders.OPTION_DAYS[position] != Reminders.OFF) Notifications.requestPermissionIfNeeded(requireActivity());
             });
             Ui.onTextChanged(form.cost, text -> updateCostComparison());
             Ui.onTextChanged(form.date, text -> updateCostComparison());
             updateItemDetails();
+            updateReminder();
+        } else {
+            Ui.visible(form.reminderFields, false);
         }
+    }
+
+    /** 고른 정비 항목의 관리 탭 설정(Rule). 없으면 null. */
+    @Nullable
+    private Rule ruleForSelectedItem() {
+        String item = MaintenanceItems.normalize(selectedMaintenanceItem());
+        for (Rule rule : garage.rules) if (MaintenanceItems.normalize(rule.item).equals(item)) return rule;
+        return null;
+    }
+
+    /**
+     * 다음 교체 알림: 항목에 교체 주기가 있으면 지금 설정을 보여주고, 없으면 안내만.
+     * "기타"는 알림 칸을 숨깁니다.
+     */
+    private void updateReminder() {
+        Rule rule = ruleForSelectedItem();
+        Ui.visible(form.reminderFields, rule != null);
+        if (rule == null) return;
+        boolean can = Reminders.canRemind(rule);
+        Ui.visible(form.reminder, can);
+        if (!can) {
+            form.reminderHint.setText("이 항목은 교체 주기가 없어 알림을 받을 수 없어요. 관리 탭에서 주기를 넣어 주세요.");
+            return;
+        }
+        form.reminder.setSelection(Reminders.optionIndex(rule.remindDays));
+        StringBuilder hint = new StringBuilder();
+        if (rule.intervalKm != null) hint.append(format.distance(rule.intervalKm));
+        if (rule.intervalMonths != null) hint.append(hint.length() > 0 ? " 또는 " : "").append(rule.intervalMonths).append("개월");
+        hint.append(" 뒤에 교체할 때가 돼요.");
+        if (rule.intervalKm != null) hint.append(" 거리는 주행 패턴으로 날짜를 예상해서 알려줘요.");
+        form.reminderHint.setText(hint);
     }
 
     private String selectedMaintenanceItem() {
@@ -263,6 +312,15 @@ public class RecordEditorDialog extends EditorDialog {
         }
 
         Validation.entry(e);
+        savedEntry = e;
+        Rule rule = type == RecordType.MAINTENANCE ? ruleForSelectedItem() : null;
+        if (rule != null && Reminders.canRemind(rule)) {
+            int remindDays = Reminders.OPTION_DAYS[Math.max(0, form.reminder.getSelectedItemPosition())];
+            if (remindDays != rule.remindDays) {
+                String ruleId = rule.id;
+                return (onSaved, onError) -> viewModel.saveEntryWithReminder(e, ruleId, remindDays, onSaved, onError);
+            }
+        }
         return (onSaved, onError) -> viewModel.saveEntry(e, onSaved, onError);
     }
 

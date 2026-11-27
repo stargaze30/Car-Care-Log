@@ -10,6 +10,7 @@ import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
+import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
 import com.carcare.nativeapp.domain.VehicleStats;
 import java.nio.charset.StandardCharsets;
@@ -334,6 +335,8 @@ public final class BackupCodec {
                 throw new JSONException("교체 주기 사용 여부가 올바르지 않습니다.");
             }
             r.enabled = o.optBoolean("enabled", true);
+            int remindDays = o.optInt("remindDays", Reminders.OFF);
+            r.remindDays = Reminders.isValidOption(remindDays) ? remindDays : Reminders.OFF;
             if (o.has("intervalKm") && !o.isNull("intervalKm")) {
                 r.intervalKm = Validation.checkNumber(numeric(o, "intervalKm", true, 0), "거리 주기", true);
             }
@@ -398,6 +401,7 @@ public final class BackupCodec {
                     .put("orderIndex", r.orderIndex);
             if (r.intervalKm != null) j.put("intervalKm", r.intervalKm);
             if (r.intervalMonths != null) j.put("intervalMonths", r.intervalMonths);
+            if (r.remindDays != Reminders.OFF) j.put("remindDays", r.remindDays);
             rules.put(j);
         }
         settings.put("replacementRules", rules);

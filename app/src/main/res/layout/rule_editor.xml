@@ -28,6 +28,10 @@
         <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="기간 주기 (개월) · 선택" />
         <EditText android:id="@+id/ruleMonths" style="@style/Field" android:contentDescription="기간 주기" android:hint="예: 6" android:inputType="number" />
 
+        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="다음 교체 알림 · 선택" />
+        <Spinner android:id="@+id/ruleReminder" style="@style/Field" android:contentDescription="다음 교체 알림" />
+        <TextView style="@style/Text.Caption" android:text="교체 주기가 있어야 알림을 받을 수 있어요. 거리 주기는 주행 패턴으로 날짜를 예상해요." />
+
         <CheckBox
             android:id="@+id/ruleEnabled"
             android:layout_width="match_parent"

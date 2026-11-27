@@ -11,7 +11,9 @@ import androidx.fragment.app.FragmentManager;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.databinding.RuleEditorBinding;
 import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
+import com.carcare.nativeapp.notify.Notifications;
 import com.carcare.nativeapp.ui.GarageViewModel;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
@@ -51,6 +53,11 @@ public class RuleEditorDialog extends EditorDialog {
     @Override
     protected View createForm(LayoutInflater inflater) {
         form = RuleEditorBinding.inflate(inflater);
+        Ui.setOptions(form.ruleReminder, Reminders.OPTION_LABELS,
+                Reminders.optionIndex(previous == null ? Reminders.OFF : previous.remindDays));
+        Ui.onSelected(form.ruleReminder, position -> {
+            if (Reminders.OPTION_DAYS[position] != Reminders.OFF) Notifications.requestPermissionIfNeeded(requireActivity());
+        });
         if (previous != null) {
             form.ruleItem.setText(previous.item);
             form.ruleKm.setText(previous.intervalKm == null ? "" : Format.plain(previous.intervalKm));
@@ -84,6 +91,8 @@ public class RuleEditorDialog extends EditorDialog {
         String km = Ui.text(form.ruleKm);
         if (!km.isEmpty()) r.intervalKm = Validation.number(km, "거리 주기", true);
         r.intervalMonths = Validation.intervalMonths(Ui.text(form.ruleMonths));
+        r.remindDays = Reminders.OPTION_DAYS[Math.max(0, form.ruleReminder.getSelectedItemPosition())];
+        if (previous != null) r.remindedKey = previous.remindedKey;
         return (onSaved, onError) -> viewModel.saveRule(r, onSaved, onError);
     }
 }

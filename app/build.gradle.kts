@@ -44,6 +44,8 @@ dependencies {
     implementation(libs.material)
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)
+    // 하루 한 번 교체 시기·주행거리를 확인해 알림을 보냅니다 (notify/ReminderWorker).
+    implementation(libs.work.runtime)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

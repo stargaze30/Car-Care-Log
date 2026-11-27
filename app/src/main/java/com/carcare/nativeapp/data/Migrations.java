@@ -46,5 +46,16 @@ public final class Migrations {
         }
     };
 
-    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3};
+    /** v3 → v4: 다음 교체 알림(rules.remindDays·remindedKey)과 주행거리 알림 설정(preferences) 추가. */
+    static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE rules ADD COLUMN remindDays INTEGER NOT NULL DEFAULT -1");
+            db.execSQL("ALTER TABLE rules ADD COLUMN remindedKey TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE preferences ADD COLUMN odometerReminder INTEGER NOT NULL DEFAULT 1");
+            db.execSQL("ALTER TABLE preferences ADD COLUMN odometerPromptedOn TEXT NOT NULL DEFAULT ''");
+        }
+    };
+
+    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4};
 }

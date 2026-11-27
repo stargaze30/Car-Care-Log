@@ -11,20 +11,22 @@ import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.databinding.ItemDueBasisBinding;
 import com.carcare.nativeapp.databinding.ItemDueBinding;
 import com.carcare.nativeapp.domain.DueCalculator;
+import java.time.LocalDate;
 
 /**
  * 소모품 교체 시기 카드(item_due.xml)를 목록에 추가합니다.
  *
  * <pre>
- * 엔진오일 및 오일필터            [관리 중]
+ * 엔진오일 및 오일필터                [수정]
+ * [관리 중]
  * 주행거리 [우선]            7,300 km 남음
  * ███░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- *                            8,000 km마다
+ *          8,000 km마다 · 3월 2일쯤 도달 예상
  * 기간                         181일 남음
  * █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  *                    2027-05-23까지 · 6개월마다
  * </pre>
- * 막대 색: 진행률 90% 미만 파랑, 90% 이상(임박·지남) 빨강. 상태는 항상 글자 칩으로도 표시합니다.
+ * 막대 색: 진행률 90% 미만 검정(accent), 90% 이상(임박·지남) 빨강. 상태는 항상 글자 칩으로도 표시합니다.
  */
 public final class DueCards {
     private DueCards() {}
@@ -71,8 +73,15 @@ public final class DueCards {
         }
         double remaining = due.remainingKm;
         row.value.setText(remaining >= 0 ? format.distance(remaining) + " 남음" : format.distance(-remaining) + " 초과");
-        row.note.setText(every);
+        row.note.setText(every + predictionNote(due));
         showProgress(row, due.distancePercent, context);
+    }
+
+    /** 주행 패턴 예측(DrivingPace)으로 구한 거리 기준 도달 예상일. 예측할 수 없으면 빈 문자열. */
+    private static String predictionNote(DueCalculator.Due due) {
+        if (due.predictedDate == null) return "";
+        if (!due.predictedDate.isAfter(LocalDate.now())) return " · 지금쯤 도달했을 수 있어요";
+        return " · " + Format.monthDay(due.predictedDate) + "쯤 도달 예상";
     }
 
     private static void bindTime(ItemDueBasisBinding row, DueCalculator.Due due, boolean isFirst, Context context) {

@@ -1,7 +1,10 @@
 package com.carcare.nativeapp.ui;
 
+import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
@@ -14,9 +17,11 @@ import androidx.lifecycle.ViewModelProvider;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.databinding.ActivityMainBinding;
+import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.ui.care.CareFragment;
 import com.carcare.nativeapp.ui.common.Ui;
 import com.carcare.nativeapp.ui.editor.Pickers;
+import com.carcare.nativeapp.ui.editor.RecordEditorDialog;
 import com.carcare.nativeapp.ui.history.HistoryFragment;
 import com.carcare.nativeapp.ui.home.HomeFragment;
 import com.carcare.nativeapp.ui.onboarding.OnboardingFragment;
@@ -26,10 +31,28 @@ import com.carcare.nativeapp.ui.stats.StatsFragment;
 /**
  * 앱의 유일한 Activity. 하는 일은 세 가지뿐입니다:
  * 하단 탭 전환, 차량 선택 버튼, 테마(라이트/다크) 적용. 각 탭의 내용은 ui/&lt;탭&gt;/*Fragment.java 에 있습니다.
+ * 알림을 눌러 열리면 해당 차량의 관리 탭이나 주행거리 입력 창으로 바로 갑니다 ({@link #openIntent}).
  */
 public class MainActivity extends AppCompatActivity {
+    private static final String EXTRA_VEHICLE_ID = "vehicleId";
+    private static final String EXTRA_OPEN = "open";
+    /** 알림에서 열 화면: 관리 탭 / 주행거리 기록 창. */
+    public static final String OPEN_CARE = "care";
+    public static final String OPEN_ODOMETER = "odometer";
+
     private ActivityMainBinding binding;
     private GarageViewModel viewModel;
+    /** 알림으로 열렸을 때 데이터를 읽은 뒤 처리할 요청. */
+    @Nullable private String pendingVehicleId;
+    @Nullable private String pendingOpen;
+
+    /** 알림을 눌렀을 때 열 Intent. */
+    public static Intent openIntent(Context context, String vehicleId, String open) {
+        return new Intent(context, MainActivity.class)
+                .putExtra(EXTRA_VEHICLE_ID, vehicleId)
+                .putExtra(EXTRA_OPEN, open)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,6 +77,47 @@ public class MainActivity extends AppCompatActivity {
             String message = event.consume();
             if (message != null) Ui.showError(this, message);
         });
+        if (savedInstanceState == null) readOpenRequest(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        readOpenRequest(intent);
+        GarageSnapshot garage = viewModel.current();
+        if (garage != null) handleOpenRequest(garage);
+    }
+
+    private void readOpenRequest(Intent intent) {
+        if (intent == null || intent.getStringExtra(EXTRA_OPEN) == null) return;
+        pendingVehicleId = intent.getStringExtra(EXTRA_VEHICLE_ID);
+        pendingOpen = intent.getStringExtra(EXTRA_OPEN);
+    }
+
+    /** 알림 요청 처리: 다른 차량이면 먼저 그 차량으로 바꾸고, 바뀐 데이터가 오면 화면을 엽니다. */
+    private void handleOpenRequest(GarageSnapshot garage) {
+        if (pendingOpen == null) return;
+        if (pendingVehicleId != null && !pendingVehicleId.equals(garage.vehicle.id)) {
+            boolean exists = false;
+            for (com.carcare.nativeapp.data.entity.Vehicle v : garage.vehicles) exists |= v.id.equals(pendingVehicleId);
+            String target = pendingVehicleId;
+            pendingVehicleId = null;
+            if (exists) {
+                viewModel.selectVehicle(target); // 바뀐 데이터가 오면 다시 불립니다
+                return;
+            }
+        }
+        String open = pendingOpen;
+        pendingOpen = null;
+        pendingVehicleId = null;
+        if (OPEN_ODOMETER.equals(open)) {
+            showTab(R.id.tab_home);
+            binding.navigation.getMenu().findItem(R.id.tab_home).setChecked(true);
+            RecordEditorDialog.open(getSupportFragmentManager(), RecordType.ODOMETER, null);
+        } else {
+            showTab(R.id.tab_care);
+            binding.navigation.getMenu().findItem(R.id.tab_care).setChecked(true);
+        }
     }
 
     /** 하단 탭 id → 화면. 탭을 추가하면 menu/bottom_navigation.xml과 여기를 함께 고치세요. */
@@ -99,6 +163,7 @@ public class MainActivity extends AppCompatActivity {
             binding.navigation.getMenu().findItem(R.id.tab_home).setChecked(true);
         }
         applyTheme(garage.prefs.theme);
+        handleOpenRequest(garage);
     }
 
     /** 하단 탭 메뉴와 차량 선택 버튼. */

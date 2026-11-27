@@ -2,6 +2,9 @@
 <!-- INTERNET 권한이 없습니다. 모든 기록은 기기 안 Room DB에만 저장됩니다. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- 다음 교체 알림·주행거리 알림 (Android 13부터는 사용자가 허용해야 보입니다) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".CarCareApp"
         android:allowBackup="false"
@@ -15,6 +18,7 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

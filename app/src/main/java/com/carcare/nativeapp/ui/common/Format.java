@@ -69,6 +69,12 @@ public final class Format {
     }
 
     /** 그래프 눈금용 짧은 금액. 예: 0, 5,000, 2.5만, 30만, 1.2억 */
+    /** 예상 날짜. 예: "1월 15일", 올해가 아니면 "2027년 1월 15일" */
+    public static String monthDay(java.time.LocalDate date) {
+        String text = date.getMonthValue() + "월 " + date.getDayOfMonth() + "일";
+        return date.getYear() == java.time.LocalDate.now().getYear() ? text : date.getYear() + "년 " + text;
+    }
+
     public static String shortMoney(long won) {
         if (won >= 100_000_000L) return trimDecimal(won / 100_000_000.0) + "억";
         if (won >= 10_000L) return trimDecimal(won / 10_000.0) + "만";

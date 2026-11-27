@@ -6,6 +6,7 @@ import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.FragmentHomeBinding;
+import com.carcare.nativeapp.domain.DrivingPace;
 import com.carcare.nativeapp.domain.DueCalculator;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.RecordType;
@@ -15,6 +16,8 @@ import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.GarageFragment;
 import com.carcare.nativeapp.ui.common.RecordCards;
 import com.carcare.nativeapp.ui.common.Ui;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 /** 홈 탭: 차량 요약, 빠른 기록, 이번 달 유지비, 다음 관리 항목, 최근 기록. 레이아웃: fragment_home.xml */
@@ -45,6 +48,7 @@ public class HomeFragment extends GarageFragment {
         b.vehicleName.setText(g.vehicle.name);
         b.vehicleDescription.setText(Format.vehicleDescription(g.vehicle));
         b.odometer.setText(f.distance(VehicleStats.currentOdometer(g.vehicle, g.entries)));
+        Ui.textOrHide(b.pace, paceText(g, f));
 
         String thisMonth = Ids.today().substring(0, 7);
         b.monthUpkeep.setText(Format.money(VehicleStats.upkeepCostInMonth(g.entries, thisMonth)));
@@ -64,6 +68,28 @@ public class HomeFragment extends GarageFragment {
             RecordCards.add(b.recentList, entry, g.entries, f, () -> openRecordEditor(entry.recordType(), entry));
         }
         Ui.visible(b.recentEmpty, g.entries.isEmpty());
+    }
+
+    /**
+     * 주행 패턴 한 줄. 예: "하루 평균 약 40 km · 지금 약 46,000 km 예상"
+     * 마지막 주행거리 기록이 30일 넘었으면 기록을 부탁합니다.
+     */
+    private static String paceText(GarageSnapshot g, Format f) {
+        LocalDate today = LocalDate.now();
+        DrivingPace pace = DrivingPace.estimate(g.entries);
+        LocalDate last = DrivingPace.lastReadingDate(g.entries);
+        StringBuilder text = new StringBuilder();
+        if (pace != null) {
+            text.append("하루 평균 약 ").append(f.distance(Math.round(pace.kmPerDay)));
+            if (pace.lastDate.isBefore(today)) {
+                text.append(" · 지금 약 ").append(f.distance(Math.round(pace.estimatedOdometer(today) / 10.0) * 10)).append(" 예상");
+            }
+        }
+        if (DrivingPace.isStale(g.entries, today) && last != null) {
+            if (text.length() > 0) text.append('\n');
+            text.append("마지막 주행거리 기록이 ").append(ChronoUnit.DAYS.between(last, today)).append("일 전이에요. 지금 주행거리를 기록해 주세요.");
+        }
+        return text.toString();
     }
 
     @Override

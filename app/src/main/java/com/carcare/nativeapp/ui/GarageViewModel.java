@@ -83,6 +83,18 @@ public class GarageViewModel extends AndroidViewModel {
         change(() -> repo.saveEntry(entry), onSaved, onError);
     }
 
+    /** 정비 기록을 저장하면서 그 항목의 다음 교체 알림 설정도 함께 바꿉니다. */
+    public void saveEntryWithReminder(Entry entry, String ruleId, int remindDays, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.runInTransaction(() -> {
+            repo.saveEntry(entry);
+            repo.setReminder(entry.vehicleId, ruleId, remindDays);
+        }), onSaved, onError);
+    }
+
+    public void setOdometerReminder(boolean enabled) {
+        change(() -> repo.setOdometerReminder(enabled), null, null);
+    }
+
     public void deleteEntry(Entry entry) {
         change(() -> repo.deleteEntry(entry), null, null);
     }

@@ -48,6 +48,22 @@ public final class DueCalculator {
         public double progress;
         /** 이 항목의 마지막 정비 기록. 없으면 null. */
         public Entry lastService;
+        /**
+         * 거리 기준 도달 예상일 (주행 패턴 예측, DrivingPace). 거리 주기가 없거나,
+         * 이미 지났거나, 기록이 모자라 예측할 수 없으면 null.
+         */
+        public LocalDate predictedDate;
+
+        /**
+         * 알림에 쓰는 "다음 교체 예상일": 기간 기준 예정일과 거리 기준 도달 예상일 중 빠른 날.
+         * 이미 지났으면(OVERDUE) 오늘. 둘 다 모르면 null.
+         */
+        public LocalDate expectedDate(LocalDate today) {
+            if (status == Status.OVERDUE) return today;
+            LocalDate result = dueDate;
+            if (predictedDate != null && (result == null || predictedDate.isBefore(result))) result = predictedDate;
+            return result;
+        }
 
         /**
          * 거리·기간 기준이 둘 다 있을 때, 진행률이 더 높아 먼저 다가오는 쪽.
@@ -66,13 +82,14 @@ public final class DueCalculator {
     /** 사용 중인 규칙만 계산해 급한 순서로 돌려줍니다. */
     public static List<Due> calculate(Vehicle vehicle, List<Entry> entries, List<Rule> rules, LocalDate today) {
         double odometer = VehicleStats.currentOdometer(vehicle, entries);
+        DrivingPace pace = DrivingPace.estimate(entries);
         List<Due> result = new ArrayList<>();
         for (Rule rule : rules) {
             if (!rule.enabled) continue;
             Due due = new Due();
             due.rule = rule;
             due.lastService = lastService(entries, rule.item);
-            if (due.lastService != null) fill(due, odometer, today);
+            if (due.lastService != null) fill(due, odometer, pace, today);
             result.add(due);
         }
         result.sort(Comparator.comparingInt(d -> d.status.ordinal()));
@@ -83,7 +100,7 @@ public final class DueCalculator {
         return calculate(vehicle, entries, rules, LocalDate.now());
     }
 
-    private static void fill(Due due, double odometer, LocalDate today) {
+    private static void fill(Due due, double odometer, DrivingPace pace, LocalDate today) {
         Rule rule = due.rule;
         Entry last = due.lastService;
         double distancePercent = 0;
@@ -93,6 +110,7 @@ public final class DueCalculator {
             due.remainingKm = last.odometer + rule.intervalKm - odometer;
             distancePercent = (odometer - last.odometer) / rule.intervalKm * 100;
             due.distancePercent = distancePercent;
+            if (pace != null && due.remainingKm > 0) due.predictedDate = pace.dateReaching(last.odometer + rule.intervalKm);
         }
         if (rule.intervalMonths != null) {
             LocalDate start = LocalDate.parse(last.date);

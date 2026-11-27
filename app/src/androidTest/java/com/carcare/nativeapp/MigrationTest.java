@@ -39,8 +39,8 @@ public class MigrationTest {
             v1.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme) VALUES (1, 'car', 'km', 'system')");
         }
 
-        // 1 → 2 → 3 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
-        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 3, true, Migrations.ALL)) {
+        // 1 → 2 → 3 → 4 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
+        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 4, true, Migrations.ALL)) {
             try (Cursor c = v2.query("SELECT name, logo, modelYear FROM vehicles WHERE id = 'car'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals("M340i", c.getString(0));
@@ -72,6 +72,30 @@ public class MigrationTest {
             try (Cursor c = v3.query("SELECT modelYear FROM vehicles WHERE id = 'car'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals(2022, c.getInt(0));
+            }
+        }
+    }
+
+    @Test
+    public void v3ToV4_rulesGetReminderOff_andOdometerReminderOn() throws IOException {
+        try (SupportSQLiteDatabase v3 = helper.createDatabase(TEST_DB + "-3", 3)) {
+            v3.execSQL("INSERT INTO vehicles (id, name, model, logo, modelYear, odometer, registrationDate, unit, theme) "
+                    + "VALUES ('car', '아반떼', '아반떼', 'hyundai', 2022, 30000, '', 'km', 'system')");
+            v3.execSQL("INSERT INTO rules (vehicleId, id, item, intervalKm, intervalMonths, enabled, orderIndex) "
+                    + "VALUES ('car', 'r1', '엔진오일 및 오일필터', 8000, 6, 1, 0)");
+            v3.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme) VALUES (1, 'car', 'km', 'system')");
+        }
+        try (SupportSQLiteDatabase v4 = helper.runMigrationsAndValidate(TEST_DB + "-3", 4, true, Migrations.ALL)) {
+            try (Cursor c = v4.query("SELECT intervalKm, remindDays, remindedKey FROM rules WHERE id = 'r1'")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(8000, c.getDouble(0), 0);
+                assertEquals(-1, c.getInt(1)); // 기존 항목은 알림 꺼짐
+                assertEquals("", c.getString(2));
+            }
+            try (Cursor c = v4.query("SELECT odometerReminder, odometerPromptedOn FROM preferences WHERE id = 1")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(1, c.getInt(0));
+                assertEquals("", c.getString(1));
             }
         }
     }

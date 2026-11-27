@@ -14,7 +14,9 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── CostComparison.java      같은 정비 항목의 지난번 비용과 비교
 │   ├── Validation.java          입력값 검사 + 한국어 오류 메시지
 │   ├── MaintenanceItems.java    정비 항목 이름, 기본 교체 주기
-│   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산
+│   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산 + 거리 기준 도달 예상일
+│   ├── DrivingPace.java         주행 패턴: 하루 평균 주행거리, 도달 예상일, 주행거리 기록이 오래됐는지
+│   ├── Reminders.java           알림을 보낼지 정하는 규칙 (교체 알림·주행거리 알림)
 │   └── VehicleStats.java        주행거리·연비·지출 통계
 ├── data/                        ★ 저장
 │   ├── entity/                  Room 테이블 (Vehicle, Entry, Rule, Preferences)
@@ -24,10 +26,13 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── CarRepository.java       저장·삭제 (검증 + 트랜잭션)
 │   ├── GarageSnapshot.java      화면이 그리는 데이터 한 묶음
 │   └── backup/                  JSON 백업·CSV, 파일 읽기/쓰기
+├── notify/                      ★ 알림
+│   ├── ReminderWorker.java      하루 한 번(9시쯤) 모든 차량 확인 → 알림 (WorkManager)
+│   └── Notifications.java       알림 채널·권한·알림 모양. 누르면 MainActivity.openIntent로 화면 이동
 └── ui/                          ★ 화면
     ├── MainActivity.java        하단 탭 전환, 테마만 담당
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
-    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), View 도우미
+    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
     │   └── stats/chart/         직접 그린 그래프 View (StackedBarChartView, LineChartView, ChartMath)
@@ -103,6 +108,11 @@ app/src/main/res/layout/
 XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields.attach(칸, FragmentManager, "제목")`.
 입력창(DialogFragment) 안이면 `getChildFragmentManager()`를 넘기세요.
 
+### 알림 조건 바꾸기
+언제 보낼지는 `domain/Reminders.java`(단위 테스트: `RemindersTest`), 알림 글·모양은 `notify/Notifications.java`.
+하루 평균 주행거리를 구하는 기간(180일)·최소 기간(14일)·"오래됨" 기준(30일)은 `domain/DrivingPace.java` 맨 위 상수.
+개발 중에는 설정 탭 개발용 카드의 "알림 지금 확인"으로 바로 확인할 수 있습니다(이미 보낸 기록 무시).
+
 ### 새 탭 추가
 1. `res/layout/fragment_새탭.xml`
 2. `ui/새탭/새탭Fragment.java` — `GarageFragment` 상속, `bindViews()`·`render()` 구현
@@ -118,6 +128,7 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 | 1 | 최초 (vehicles, entries, rules, preferences) | — |
 | 2 | vehicles.modelYear (연식) 추가 | `MIGRATION_1_2` |
 | 3 | entries에 partInfo·oilViscosity·oilSpec·oilLiters, vehicle_specs(내 차 정보) 표 추가 | `MIGRATION_2_3` |
+| 4 | rules에 remindDays·remindedKey(다음 교체 알림), preferences에 odometerReminder·odometerPromptedOn(주행거리 알림) | `MIGRATION_3_4` |
 
 DB 버전을 올리면 이 표와 `androidTest/MigrationTest`에 한 줄씩 추가하세요.
 
@@ -138,5 +149,5 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 
 ## 버전 정보
 
-Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · AppCompat 1.8.0 · Material 1.14.0
+Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · AppCompat 1.8.0 · Material 1.14.0
 라이브러리 버전은 `gradle/libs.versions.toml` 한 곳에서 관리합니다.
