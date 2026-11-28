@@ -3,9 +3,7 @@ package com.carcare.nativeapp.notify;
 import android.content.Context;
 import androidx.annotation.NonNull;
 import androidx.work.Data;
-import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.OneTimeWorkRequest;
-import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
@@ -17,35 +15,24 @@ import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.domain.DrivingPace;
 import com.carcare.nativeapp.domain.Reminders;
-import java.time.Duration;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
- * 하루 한 번(아침 9시쯤) 모든 차량의 교체 시기와 주행거리 기록을 확인해 알림을 보냅니다.
+ * 모든 차량의 교체 시기와 주행거리 기록을 확인해 알림을 보냅니다.
+ * 매일 설정한 시각(ReminderScheduler)에 실행되고, 끝나면 다음 날을 예약합니다.
  * 무엇을 보낼지는 domain/Reminders, 알림 모양은 Notifications.
  */
 public class ReminderWorker extends Worker {
-    private static final String DAILY = "daily-reminder-check";
     private static final String KEY_FORCE = "force";
-    private static final LocalTime CHECK_TIME = LocalTime.of(9, 0);
 
     public ReminderWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
     }
 
-    /** 앱이 켜질 때마다 불러도 이미 예약돼 있으면 그대로 둡니다. */
-    public static void scheduleDaily(Context context) {
-        LocalDateTime now = LocalDateTime.now();
-        LocalDateTime next = now.toLocalDate().atTime(CHECK_TIME);
-        if (!next.isAfter(now)) next = next.plusDays(1);
-        PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(ReminderWorker.class, 1, TimeUnit.DAYS)
-                .setInitialDelay(Duration.between(now, next).toMinutes(), TimeUnit.MINUTES)
-                .build();
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(DAILY, ExistingPeriodicWorkPolicy.KEEP, request);
+    /** 지금 한 번 확인 (예약한 시각이 됐을 때 ReminderReceiver가 부름). */
+    static void runOnce(Context context) {
+        WorkManager.getInstance(context).enqueue(new OneTimeWorkRequest.Builder(ReminderWorker.class).build());
     }
 
     /** ⚠️ 개발용: 지금 바로 확인. "이번 주기에 이미 보냄"·"14일에 한 번"을 무시합니다. */
@@ -89,6 +76,7 @@ public class ReminderWorker extends Worker {
                 dao.savePreferences(prefs);
             }
         });
+        if (!force) ReminderScheduler.scheduleFromSettings(context); // 내일 같은 시각
         return Result.success();
     }
 }

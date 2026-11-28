@@ -71,7 +71,7 @@ public class HomeFragment extends GarageFragment {
     }
 
     /**
-     * 주행 패턴 한 줄. 예: "하루 평균 약 40 km · 지금 약 46,000 km 예상"
+     * 주행 패턴 한 줄. 예: "하루 평균 약 40 km · 현재 46,000 km 예상"
      * 마지막 주행거리 기록이 30일 넘었으면 기록을 부탁합니다.
      */
     private static String paceText(GarageSnapshot g, Format f) {
@@ -82,7 +82,7 @@ public class HomeFragment extends GarageFragment {
         if (pace != null) {
             text.append("하루 평균 약 ").append(f.distance(Math.round(pace.kmPerDay)));
             if (pace.lastDate.isBefore(today)) {
-                text.append(" · 지금 약 ").append(f.distance(Math.round(pace.estimatedOdometer(today) / 10.0) * 10)).append(" 예상");
+                text.append(" · 현재 ").append(f.distance(Math.round(pace.estimatedOdometer(today) / 10.0) * 10)).append(" 예상");
             }
         }
         if (DrivingPace.isStale(g.entries, today) && last != null) {

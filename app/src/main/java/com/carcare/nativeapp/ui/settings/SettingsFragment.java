@@ -14,12 +14,15 @@ import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
+import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.notify.Notifications;
 import com.carcare.nativeapp.notify.ReminderWorker;
 import com.carcare.nativeapp.ui.common.BackupPrompts;
 import com.carcare.nativeapp.ui.common.GarageFragment;
 import com.carcare.nativeapp.ui.common.Ui;
 import com.carcare.nativeapp.ui.editor.VehicleEditorDialog;
+import com.google.android.material.timepicker.MaterialTimePicker;
+import com.google.android.material.timepicker.TimeFormat;
 
 /** 설정 탭: 차량 정보, 단위·테마, 백업/복원, 차량 삭제. 레이아웃: fragment_settings.xml */
 public class SettingsFragment extends GarageFragment {
@@ -54,6 +57,7 @@ public class SettingsFragment extends GarageFragment {
         b.exportCsv.setOnClickListener(v -> exportCsv());
         b.importJson.setOnClickListener(v -> openBackup.launch(new String[]{"*/*"}));
         b.deleteVehicle.setOnClickListener(v -> confirmDeleteVehicle());
+        b.reminderTime.setOnClickListener(v -> pickReminderTime());
         b.odometerReminder.setOnCheckedChangeListener((button, checked) -> {
             if (!rendering) viewModel.setOdometerReminder(checked);
         });
@@ -84,9 +88,28 @@ public class SettingsFragment extends GarageFragment {
         b.unitSpinner.setSelection(Catalog.DISTANCE_UNITS.indexOf(g.prefs.unit));
         b.themeSpinner.setSelection(Catalog.THEMES.indexOf(g.prefs.theme));
         Ui.visible(b.deleteVehicle, g.vehicles.size() > 1);
+        b.reminderTime.setText(Reminders.timeLabel(g.prefs.reminderTime));
         rendering = true; // 화면에 값을 넣는 동안은 저장하지 않음
         b.odometerReminder.setChecked(g.prefs.odometerReminder);
         rendering = false;
+    }
+
+    /** 알림 시간 고르기 (시계 모양 선택기). */
+    private void pickReminderTime() {
+        GarageSnapshot g = viewModel.current();
+        if (g == null) return;
+        java.time.LocalTime current = Reminders.parseTime(g.prefs.reminderTime);
+        MaterialTimePicker picker = new MaterialTimePicker.Builder()
+                .setTimeFormat(TimeFormat.CLOCK_12H)
+                .setHour(current.getHour())
+                .setMinute(current.getMinute())
+                .setTitleText("알림 시간")
+                .setPositiveButtonText("확인")
+                .setNegativeButtonText("취소")
+                .build();
+        picker.addOnPositiveButtonClickListener(v -> viewModel.setReminderTime(
+                String.format(java.util.Locale.ROOT, "%02d:%02d", picker.getHour(), picker.getMinute())));
+        picker.show(getParentFragmentManager(), "reminder-time");
     }
 
     private void saveDisplaySettings() {

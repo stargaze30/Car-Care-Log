@@ -13,7 +13,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
 import com.carcare.nativeapp.R;
@@ -92,14 +91,12 @@ public class RecordEditorDialog extends EditorDialog {
     }
 
     @Override
-    protected void addButtons(AlertDialog.Builder builder) {
-        if (previous == null) return;
+    protected Runnable deleteAction() {
+        if (previous == null) return null;
         Entry target = previous;
         GarageViewModel vm = viewModel;
-        builder.setNeutralButton("삭제", (d, w) -> {
-            Context context = requireActivity();
-            Ui.confirm(context, "기록 삭제", "이 기록을 삭제할까요?", "삭제", () -> vm.deleteEntry(target));
-        });
+        Context context = requireActivity();
+        return () -> Ui.confirm(context, "기록 삭제", "이 기록을 삭제할까요?", "삭제", () -> vm.deleteEntry(target));
     }
 
     @Override

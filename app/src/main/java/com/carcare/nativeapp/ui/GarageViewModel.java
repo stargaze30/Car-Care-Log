@@ -18,6 +18,7 @@ import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.dev.SampleData;
+import com.carcare.nativeapp.notify.ReminderScheduler;
 import com.carcare.nativeapp.ui.common.Event;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -89,6 +90,14 @@ public class GarageViewModel extends AndroidViewModel {
             repo.saveEntry(entry);
             repo.setReminder(entry.vehicleId, ruleId, remindDays);
         }), onSaved, onError);
+    }
+
+    /** 알림 시각을 저장하고 매일 예약도 그 시각으로 바꿉니다. */
+    public void setReminderTime(String time) {
+        change(() -> {
+            repo.setReminderTime(time);
+            ReminderScheduler.schedule(getApplication(), time);
+        }, null, null);
     }
 
     public void setOdometerReminder(boolean enabled) {

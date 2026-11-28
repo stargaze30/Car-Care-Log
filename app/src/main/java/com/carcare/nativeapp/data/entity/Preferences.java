@@ -18,4 +18,7 @@ public class Preferences {
     /** 마지막으로 주행거리 알림을 보낸 날 (YYYY-MM-DD). 너무 자주 묻지 않으려고 씁니다. DB v4. */
     @ColumnInfo(defaultValue = "")
     @NonNull public String odometerPromptedOn = "";
+    /** 알림을 확인·보내는 시각 (HH:mm, 24시간). 설정 탭에서 바꿉니다. DB v5. */
+    @ColumnInfo(defaultValue = "09:00")
+    @NonNull public String reminderTime = "09:00";
 }

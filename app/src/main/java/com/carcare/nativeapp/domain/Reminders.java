@@ -30,6 +30,22 @@ public final class Reminders {
     /** 주행거리 알림을 다시 보내기까지 기다리는 날 수. */
     public static final int ODOMETER_PROMPT_GAP_DAYS = 14;
 
+    /** "09:00" → 09:00. 형식이 틀리면 IllegalArgumentException. */
+    public static java.time.LocalTime parseTime(String time) {
+        try {
+            return java.time.LocalTime.parse(time);
+        } catch (RuntimeException e) {
+            throw new IllegalArgumentException("알림 시간을 확인해 주세요.");
+        }
+    }
+
+    /** "09:00" → "오전 9:00", "19:30" → "오후 7:30" */
+    public static String timeLabel(String time) {
+        java.time.LocalTime t = parseTime(time);
+        int hour = t.getHour() % 12 == 0 ? 12 : t.getHour() % 12;
+        return (t.getHour() < 12 ? "오전 " : "오후 ") + hour + ":" + String.format(java.util.Locale.ROOT, "%02d", t.getMinute());
+    }
+
     public static int optionIndex(int remindDays) {
         for (int i = 0; i < OPTION_DAYS.length; i++) if (OPTION_DAYS[i] == remindDays) return i;
         return 0;
@@ -60,17 +76,37 @@ public final class Reminders {
             this.cycleKey = cycleKey;
         }
 
-        /** 알림 본문. 예: "3일 뒤(12월 8일쯤) 교체 예정이에요 · 1,240 km 남음" */
-        public String message(LocalDate today) {
-            String when;
+        /** 알림 제목. 예: "샘플 아반떼 · 엔진오일 및 오일필터" */
+        public String title(String vehicleName) {
+            return vehicleName + " · " + rule.item;
+        }
+
+        /**
+         * 알림 본문.
+         * <ul>
+         *   <li>지남: "샘플 아반떼의 엔진오일 교체 주기가 지났어요. 상태를 확인하고 정비를 받아 보세요."</li>
+         *   <li>당일: "샘플 아반떼의 엔진오일 교체 주기에 도달했어요. 상태를 확인하고 정비 일정을 잡아 보세요."</li>
+         *   <li>며칠 전: "샘플 아반떼의 엔진오일 교체 주기가 7일 남았어요 (12월 10일 예상 · 기간 기준).
+         *       상태를 확인하고 정비 일정을 잡아 보세요."</li>
+         * </ul>
+         */
+        public String message(String vehicleName, LocalDate today) {
+            String subject = vehicleName + "의 " + rule.item + " 교체 주기";
+            // 예정일이 이미 지났거나 주행거리를 넘었으면 "지났어요", 예정일 당일이면 "도달했어요"
+            boolean passed = (due.dueDate != null && due.dueDate.isBefore(today))
+                    || (due.remainingKm != null && due.remainingKm < 0);
+            if (passed) return subject + "가 지났어요. 상태를 확인하고 정비를 받아 보세요.";
             long days = ChronoUnit.DAYS.between(today, expectedDate);
-            if (due.status == DueCalculator.Status.OVERDUE) when = "교체 시기가 지났어요";
-            else if (days <= 0) when = "오늘쯤 교체할 때예요";
-            else when = days + "일 뒤(" + expectedDate.getMonthValue() + "월 " + expectedDate.getDayOfMonth() + "일쯤) 교체 예정이에요";
-            if (due.predictedDate != null && due.predictedDate.equals(expectedDate) && due.status != DueCalculator.Status.OVERDUE) {
-                when += " (주행 패턴으로 예상)";
-            }
-            return when;
+            if (days <= 0) return subject + "에 도달했어요. 상태를 확인하고 정비 일정을 잡아 보세요.";
+            return subject + "가 " + days + "일 남았어요 (" + expectedDate.getMonthValue() + "월 "
+                    + expectedDate.getDayOfMonth() + "일 예상 · " + basisLabel() + "). 상태를 확인하고 정비 일정을 잡아 보세요.";
+        }
+
+        /** 예상일을 정한 기준: 거리 주기를 주행 패턴으로 예측한 날이면 주행거리, 아니면 기간. */
+        public String basisLabel() {
+            boolean byDistance = due.predictedDate != null && due.predictedDate.equals(expectedDate)
+                    && (due.dueDate == null || due.predictedDate.isBefore(due.dueDate));
+            return byDistance ? "주행거리 기준" : "기간 기준";
         }
     }
 

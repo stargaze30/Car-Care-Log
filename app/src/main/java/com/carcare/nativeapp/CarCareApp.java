@@ -5,7 +5,7 @@ import android.content.Context;
 import androidx.annotation.VisibleForTesting;
 import com.carcare.nativeapp.data.CarDatabase;
 import com.carcare.nativeapp.data.CarRepository;
-import com.carcare.nativeapp.notify.ReminderWorker;
+import com.carcare.nativeapp.notify.ReminderScheduler;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -21,8 +21,8 @@ public class CarCareApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        // 하루 한 번 교체 시기·주행거리를 확인하는 작업 (이미 예약돼 있으면 그대로)
-        ReminderWorker.scheduleDaily(this);
+        // 매일 설정한 시각에 교체 시기·주행거리를 확인하도록 예약 (DB를 읽으므로 백그라운드에서)
+        io.execute(() -> ReminderScheduler.scheduleFromSettings(this));
     }
 
     public static CarCareApp from(Context context) {

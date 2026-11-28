@@ -21,7 +21,7 @@ import java.time.LocalDate;
  * [관리 중]
  * 주행거리 [우선]            7,300 km 남음
  * ███░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
- *          8,000 km마다 · 3월 2일쯤 도달 예상
+ *          8,000 km마다 · 3월 2일 예상
  * 기간                         181일 남음
  * █░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
  *                    2027-05-23까지 · 6개월마다
@@ -81,7 +81,7 @@ public final class DueCards {
     private static String predictionNote(DueCalculator.Due due) {
         if (due.predictedDate == null) return "";
         if (!due.predictedDate.isAfter(LocalDate.now())) return " · 지금쯤 도달했을 수 있어요";
-        return " · " + Format.monthDay(due.predictedDate) + "쯤 도달 예상";
+        return " · " + Format.monthDay(due.predictedDate) + " 예상";
     }
 
     private static void bindTime(ItemDueBasisBinding row, DueCalculator.Due due, boolean isFirst, Context context) {

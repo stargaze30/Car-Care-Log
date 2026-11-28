@@ -64,8 +64,8 @@ public final class Notifications {
     /** 교체 알림. 보냈으면 true. */
     public static boolean showDue(Context context, Vehicle vehicle, Reminders.DueReminder reminder, LocalDate today) {
         if (!canPost(context)) return false;
-        String title = reminder.rule.item + " 교체 알림";
-        String text = vehicle.name + " · " + reminder.message(today);
+        String title = reminder.title(vehicle.name);
+        String text = reminder.message(vehicle.name, today);
         Intent open = MainActivity.openIntent(context, vehicle.id, MainActivity.OPEN_CARE);
         post(context, CHANNEL_DUE, (vehicle.id + "/" + reminder.rule.id).hashCode(), title, text, open);
         return true;
@@ -76,11 +76,14 @@ public final class Notifications {
                                        LocalDate today) {
         if (!canPost(context)) return false;
         long days = ChronoUnit.DAYS.between(lastReading, today);
-        String text = "마지막 주행거리 기록이 " + days + "일 전이에요.";
-        if (pace != null) text += " 지금 약 " + String.format(java.util.Locale.KOREA, "%,d", Math.round(pace.estimatedOdometer(today))) + " km일 것 같아요.";
-        text += " 눌러서 지금 주행거리를 적어 주세요.";
+        String text = vehicle.name + "의 마지막 주행거리 기록이 " + days + "일 전이에요.";
+        if (pace != null) {
+            text += " 현재 " + String.format(java.util.Locale.KOREA, "%,d", Math.round(pace.estimatedOdometer(today) / 10.0) * 10)
+                    + " km 정도로 예상돼요.";
+        }
+        text += " 현재 주행거리를 기록하면 교체 예상일이 더 정확해져요.";
         Intent open = MainActivity.openIntent(context, vehicle.id, MainActivity.OPEN_ODOMETER);
-        post(context, CHANNEL_ODOMETER, (vehicle.id + "/odometer").hashCode(), vehicle.name + ", 지금 몇 km인가요?", text, open);
+        post(context, CHANNEL_ODOMETER, (vehicle.id + "/odometer").hashCode(), vehicle.name + " · 주행거리를 알려 주세요", text, open);
         return true;
     }
 

@@ -27,7 +27,9 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── GarageSnapshot.java      화면이 그리는 데이터 한 묶음
 │   └── backup/                  JSON 백업·CSV, 파일 읽기/쓰기
 ├── notify/                      ★ 알림
-│   ├── ReminderWorker.java      하루 한 번(9시쯤) 모든 차량 확인 → 알림 (WorkManager)
+│   ├── ReminderScheduler.java   매일 설정한 시각에 확인 예약 (정확한 알람, AlarmManager)
+│   ├── ReminderReceiver.java    예약 시각 / 재부팅·업데이트 때 불림 → Worker 실행 또는 다시 예약
+│   ├── ReminderWorker.java      모든 차량 확인 → 알림, 끝나면 다음 날 예약 (WorkManager)
 │   └── Notifications.java       알림 채널·권한·알림 모양. 누르면 MainActivity.openIntent로 화면 이동
 └── ui/                          ★ 화면
     ├── MainActivity.java        하단 탭 전환, 테마만 담당
@@ -129,6 +131,7 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 | 2 | vehicles.modelYear (연식) 추가 | `MIGRATION_1_2` |
 | 3 | entries에 partInfo·oilViscosity·oilSpec·oilLiters, vehicle_specs(내 차 정보) 표 추가 | `MIGRATION_2_3` |
 | 4 | rules에 remindDays·remindedKey(다음 교체 알림), preferences에 odometerReminder·odometerPromptedOn(주행거리 알림) | `MIGRATION_3_4` |
+| 5 | preferences에 reminderTime(알림 시각, 기본 09:00) | `MIGRATION_4_5` |
 
 DB 버전을 올리면 이 표와 `androidTest/MigrationTest`에 한 줄씩 추가하세요.
 

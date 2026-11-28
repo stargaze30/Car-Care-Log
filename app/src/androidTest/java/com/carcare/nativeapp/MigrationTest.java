@@ -39,8 +39,8 @@ public class MigrationTest {
             v1.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme) VALUES (1, 'car', 'km', 'system')");
         }
 
-        // 1 → 2 → 3 → 4 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
-        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 4, true, Migrations.ALL)) {
+        // 1 → 2 → 3 → 4 → 5 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
+        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 5, true, Migrations.ALL)) {
             try (Cursor c = v2.query("SELECT name, logo, modelYear FROM vehicles WHERE id = 'car'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals("M340i", c.getString(0));
@@ -96,6 +96,21 @@ public class MigrationTest {
                 assertTrue(c.moveToFirst());
                 assertEquals(1, c.getInt(0));
                 assertEquals("", c.getString(1));
+            }
+        }
+    }
+
+    @Test
+    public void v4ToV5_reminderTimeDefaultsTo9am() throws IOException {
+        try (SupportSQLiteDatabase v4 = helper.createDatabase(TEST_DB + "-4", 4)) {
+            v4.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme, odometerReminder, odometerPromptedOn) "
+                    + "VALUES (1, 'car', 'km', 'system', 0, '2026-11-01')");
+        }
+        try (SupportSQLiteDatabase v5 = helper.runMigrationsAndValidate(TEST_DB + "-4", 5, true, Migrations.ALL)) {
+            try (Cursor c = v5.query("SELECT reminderTime, odometerReminder FROM preferences WHERE id = 1")) {
+                assertTrue(c.moveToFirst());
+                assertEquals("09:00", c.getString(0));
+                assertEquals(0, c.getInt(1)); // 기존 설정 유지
             }
         }
     }

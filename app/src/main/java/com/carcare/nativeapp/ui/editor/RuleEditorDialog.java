@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.FragmentManager;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.databinding.RuleEditorBinding;
@@ -73,11 +72,11 @@ public class RuleEditorDialog extends EditorDialog {
     }
 
     @Override
-    protected void addButtons(AlertDialog.Builder builder) {
-        if (previous == null) return;
+    protected Runnable deleteAction() {
+        if (previous == null) return null;
         Rule target = previous;
         GarageViewModel vm = viewModel;
-        builder.setNeutralButton("삭제", (d, w) -> vm.deleteRule(target));
+        return () -> vm.deleteRule(target);
     }
 
     @Override

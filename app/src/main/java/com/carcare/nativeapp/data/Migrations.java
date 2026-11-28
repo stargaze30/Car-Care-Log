@@ -57,5 +57,13 @@ public final class Migrations {
         }
     };
 
-    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4};
+    /** v4 → v5: 알림 시각(preferences.reminderTime). 기존 사용자는 오전 9시. */
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE preferences ADD COLUMN reminderTime TEXT NOT NULL DEFAULT '09:00'");
+        }
+    };
+
+    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5};
 }

@@ -4,6 +4,11 @@
 
     <!-- 다음 교체 알림·주행거리 알림 (Android 13부터는 사용자가 허용해야 보입니다) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 휴대폰을 다시 켜면 사라지는 알림 예약을 다시 걸기 위해 -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 정한 시각에 정확히 알림 확인 (Android 12~12L은 SCHEDULE_EXACT_ALARM, 13부터는 USE_EXACT_ALARM: 리마인더 앱용, 자동 허용) -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application
         android:name=".CarCareApp"
@@ -25,5 +30,15 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 매일 알림 시각(AlarmManager) / 재부팅·업데이트 후 다시 예약. 코드: notify/ReminderReceiver -->
+        <receiver
+            android:name=".notify.ReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

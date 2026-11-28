@@ -4,20 +4,26 @@ import android.app.Dialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
 import com.carcare.nativeapp.data.GarageSnapshot;
+import com.carcare.nativeapp.databinding.EditorButtonsBinding;
 import com.carcare.nativeapp.ui.GarageViewModel;
+import com.carcare.nativeapp.ui.common.Ui;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.function.Consumer;
 
 /**
- * 입력창 공통 틀: [취소] [저장] (+ 선택적으로 [삭제]).
+ * 입력창 공통 틀: 입력 칸 아래에 [삭제] ······ [취소] [저장] 한 줄 (editor_buttons.xml).
+ * 버튼 줄은 입력 칸과 같은 스크롤 안에 붙여서, 창 아래에 따로 떠 있거나 세로로 쌓이지 않게 합니다.
  *
  * <p>저장을 누르면 {@link #readForm()}이 입력값을 검사합니다. 잘못된 값이면 IllegalArgumentException의
  * 메시지가 창 아래에 빨갛게 보이고 창은 닫히지 않습니다. 저장이 끝나면 창이 닫힙니다.
@@ -48,8 +54,11 @@ public abstract class EditorDialog extends DialogFragment {
     /** 입력값을 읽어 검사하고 저장 동작을 돌려줍니다. 잘못된 값이면 IllegalArgumentException. */
     protected abstract SaveAction readForm();
 
-    /** [삭제] 같은 추가 버튼이 필요하면 덮어쓰세요. */
-    protected void addButtons(AlertDialog.Builder builder) {}
+    /** 수정 창에서 [삭제]를 누르면 할 일. null이면 [삭제] 버튼을 숨깁니다. */
+    @Nullable
+    protected Runnable deleteAction() {
+        return null;
+    }
 
     /** 저장 후 창이 닫히기 직전에 호출됩니다. */
     protected void onSaved() {}
@@ -65,17 +74,38 @@ public abstract class EditorDialog extends DialogFragment {
             return builder.create();
         }
 
-        builder.setTitle(title())
-                .setView(createForm(getLayoutInflater()))
-                .setNegativeButton("취소", null)
-                .setPositiveButton("저장", null); // 리스너는 아래에서 직접 달아 자동으로 닫히지 않게 합니다.
-        addButtons(builder);
-        AlertDialog dialog = builder.create();
-        dialog.setOnShowListener(d -> {
-            Button save = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            save.setOnClickListener(v -> trySave(save));
-        });
-        return dialog;
+        View form = createForm(getLayoutInflater());
+        EditorButtonsBinding buttons = EditorButtonsBinding.inflate(getLayoutInflater());
+        buttons.cancel.setOnClickListener(v -> dismiss());
+        buttons.save.setOnClickListener(v -> trySave(buttons.save));
+        Runnable delete = deleteAction();
+        Ui.visible(buttons.delete, delete != null);
+        if (delete != null) {
+            buttons.delete.setOnClickListener(v -> {
+                dismiss();
+                delete.run();
+            });
+        }
+        return builder.setTitle(title()).setView(withButtons(form, buttons.getRoot())).create();
+    }
+
+    /** 폼이 ScrollView면 그 안의 내용 아래에 버튼 줄을 붙여 함께 스크롤되게 합니다. */
+    private View withButtons(View form, View buttonRow) {
+        LinearLayout column = new LinearLayout(requireContext());
+        column.setOrientation(LinearLayout.VERTICAL);
+        if (form instanceof ScrollView && ((ScrollView) form).getChildCount() == 1) {
+            ScrollView scroll = (ScrollView) form;
+            View content = scroll.getChildAt(0);
+            scroll.removeView(content);
+            column.addView(content);
+            column.addView(buttonRow);
+            scroll.addView(column, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT));
+            return scroll;
+        }
+        column.addView(form);
+        column.addView(buttonRow);
+        return column;
     }
 
     @Override

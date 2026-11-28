@@ -7,6 +7,9 @@
         <item name="colorOnPrimaryContainer">@color/ink</item>
         <item name="colorSecondaryContainer">@color/accent_container</item>
         <item name="colorOnSecondaryContainer">@color/ink</item>
+        <!-- 시간 선택기 오전/오후 등: 분홍 대신 회색 -->
+        <item name="colorTertiaryContainer">@color/accent_container</item>
+        <item name="colorOnTertiaryContainer">@color/ink</item>
         <item name="colorSurface">@color/surface</item>
         <!-- 대화상자·달력 배경이 보라빛으로 물들지 않게 모두 같은 흰색(다크: 진회색)으로 -->
         <item name="colorSurfaceContainerLowest">@color/surface</item>

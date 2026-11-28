@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    입력창 맨 아래 버튼 줄: [삭제] ········ [취소] [저장]
+    입력 칸과 같은 스크롤 안에 들어가 한 번에 스크롤됩니다 (EditorDialog가 폼 아래에 붙임).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="16dp">
+
+    <!-- 수정할 때만 보임 -->
+    <Button
+        android:id="@+id/delete"
+        style="@style/DialogButton.Danger"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="삭제"
+        android:visibility="gone" />
+
+    <Space
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <Button
+        android:id="@+id/cancel"
+        style="@style/Button.Secondary"
+        android:layout_width="wrap_content"
+        android:minWidth="88dp"
+        android:layout_marginEnd="8dp"
+        android:text="취소" />
+
+    <Button
+        android:id="@+id/save"
+        style="@style/Button.Primary"
+        android:layout_width="wrap_content"
+        android:minWidth="88dp"
+        android:text="저장" />
+</LinearLayout>

@@ -18,7 +18,7 @@
             <TextView android:id="@+id/vehicleName" style="@style/Text" android:textSize="24sp" android:textStyle="bold" />
             <TextView android:id="@+id/vehicleDescription" style="@style/Text.Body" />
             <TextView android:id="@+id/odometer" style="@style/Text.Figure" android:textSize="30sp" />
-            <!-- 주행 패턴(차별점 B): "하루 평균 약 40 km · 지금 약 46,000 km 예상" / 기록이 오래되면 안내 -->
+            <!-- 주행 패턴(차별점 B): "하루 평균 약 40 km · 현재 46,000 km 예상" / 기록이 오래되면 안내 -->
             <TextView android:id="@+id/pace" style="@style/Text.Caption" android:paddingTop="0dp" />
             <Button android:id="@+id/recordOdometer" style="@style/Button.Secondary" android:text="주행거리 기록" />
         </LinearLayout>

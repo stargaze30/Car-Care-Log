@@ -157,6 +157,16 @@ public class CarRepository {
         });
     }
 
+    /** 알림 시각 (HH:mm). */
+    public void setReminderTime(String time) {
+        Reminders.parseTime(time); // 형식 검사
+        db.runInTransaction(() -> {
+            Preferences prefs = dao.preferences();
+            prefs.reminderTime = time;
+            dao.savePreferences(prefs);
+        });
+    }
+
     /** 주행거리 기록이 오래되면 묻는 알림 켜기/끄기. */
     public void setOdometerReminder(boolean enabled) {
         db.runInTransaction(() -> {
