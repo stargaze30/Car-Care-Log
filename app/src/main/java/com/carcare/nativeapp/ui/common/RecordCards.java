@@ -17,8 +17,9 @@ import com.carcare.nativeapp.domain.RecordType;
 import java.util.List;
 
 /**
- * 기록 카드(item_record.xml)를 목록에 추가합니다. 가계부처럼 제목은 왼쪽, 금액은 오른쪽.
+ * 기록 카드(item_record.xml)에 기록 하나를 채웁니다. 가계부처럼 제목은 왼쪽, 금액은 오른쪽.
  * 카드 전체를 누르면 onEdit(수정·삭제 창)이 실행됩니다.
+ * 기록 탭은 RecyclerView(ui/history/RecordAdapter)가 {@link #bind}를, 홈의 최근 기록 3개는 {@link #add}를 씁니다.
  */
 public final class RecordCards {
     private RecordCards() {}
@@ -28,7 +29,15 @@ public final class RecordCards {
      */
     public static void add(LinearLayout parent, Entry e, List<Entry> allEntries, Format format, Runnable onEdit) {
         ItemRecordBinding b = ItemRecordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, true);
-        Context context = parent.getContext();
+        bind(b, e, allEntries, format, onEdit);
+    }
+
+    /**
+     * 이미 만들어진 카드에 기록 내용을 채웁니다. RecyclerView가 카드를 재사용하므로,
+     * 이전 기록의 내용이 남지 않게 모든 칸을 매번 다시 설정합니다(숨김 포함).
+     */
+    public static void bind(ItemRecordBinding b, Entry e, List<Entry> allEntries, Format format, Runnable onEdit) {
+        Context context = b.getRoot().getContext();
         RecordType type = e.recordType();
         b.getRoot().setTag("entry-" + e.id);
         b.getRoot().setContentDescription(type.label + " " + heading(e) + ", 눌러서 수정");

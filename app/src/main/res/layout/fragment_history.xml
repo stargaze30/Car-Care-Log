@@ -1,28 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 기록 탭. 코드: ui/history/HistoryFragment.java -->
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<!--
+    기록 탭. 코드: ui/history/HistoryFragment.java
+    화면 전체가 RecyclerView 하나입니다 (W10). 첫 줄은 제목·필터·검색(history_header.xml),
+    그 아래는 기록 카드(item_record.xml)이고, 화면에 보이는 카드만 만들어 스크롤할 때 재사용합니다.
+-->
+<androidx.recyclerview.widget.RecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/results"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fillViewport="true">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
-
-        <TextView style="@style/Text.Title" android:text="기록 모아보기" />
-        <Button android:id="@+id/newRecord" style="@style/Button.Primary" android:text="+ 새로운 기록" />
-
-        <Spinner android:id="@+id/typeFilter" style="@style/Field" android:contentDescription="기록 유형 필터" />
-        <EditText
-            android:id="@+id/search"
-            style="@style/Field"
-            android:layout_marginBottom="8dp"
-            android:hint="항목, 장소, 주소, 메모 검색"
-            android:inputType="text" />
-
-        <LinearLayout android:id="@+id/results" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
-        <TextView android:id="@+id/empty" style="@style/Text.Body" android:text="해당하는 기록이 없어요." />
-    </LinearLayout>
-</ScrollView>
+    android:clipToPadding="false"
+    android:padding="16dp"
+    android:scrollbars="vertical" />

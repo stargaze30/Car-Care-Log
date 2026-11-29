@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 기록 탭 맨 위: 제목, 새 기록, 유형 필터, 검색, 빈 목록 안내. 코드: ui/history/HistoryHeaderAdapter.java -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView style="@style/Text.Title" android:text="기록 모아보기" />
+    <Button android:id="@+id/newRecord" style="@style/Button.Primary" android:text="+ 새로운 기록" />
+
+    <Spinner android:id="@+id/typeFilter" style="@style/Field" android:contentDescription="기록 유형 필터" />
+    <EditText
+        android:id="@+id/search"
+        style="@style/Field"
+        android:layout_marginBottom="8dp"
+        android:hint="항목, 장소, 주소, 메모 검색"
+        android:inputType="text" />
+
+    <TextView android:id="@+id/empty" style="@style/Text.Body" android:text="해당하는 기록이 없어요." android:visibility="gone" />
+</LinearLayout>

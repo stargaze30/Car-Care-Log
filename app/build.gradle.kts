@@ -42,6 +42,8 @@ tasks.withType<JavaCompile>().configureEach {
 dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
+    // 기록 탭 목록 (ui/history/RecordAdapter)
+    implementation(libs.recyclerview)
     implementation(libs.room.runtime)
     annotationProcessor(libs.room.compiler)
     // 하루 한 번 교체 시기·주행거리를 확인해 알림을 보냅니다 (notify/ReminderWorker).

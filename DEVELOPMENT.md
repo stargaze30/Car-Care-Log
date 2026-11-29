@@ -37,6 +37,7 @@ app/src/main/java/com/carcare/nativeapp/
     ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
+    │   └── history/             기록 목록은 RecyclerView: RecordAdapter(카드) + HistoryHeaderAdapter(제목·필터·검색)를 ConcatAdapter로
     │   └── stats/chart/         직접 그린 그래프 View (StackedBarChartView, LineChartView, ChartMath)
     └── editor/                  입력창 (기록, 차량, 교체 주기). VehicleForm은 등록 화면과 공용
 
@@ -152,5 +153,5 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 
 ## 버전 정보
 
-Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · AppCompat 1.8.0 · Material 1.14.0
+Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · RecyclerView 1.4.0 · AppCompat 1.8.0 · Material 1.14.0
 라이브러리 버전은 `gradle/libs.versions.toml` 한 곳에서 관리합니다.
