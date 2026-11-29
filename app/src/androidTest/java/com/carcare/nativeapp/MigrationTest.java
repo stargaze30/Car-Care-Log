@@ -39,8 +39,8 @@ public class MigrationTest {
             v1.execSQL("INSERT INTO preferences (id, currentVehicleId, unit, theme) VALUES (1, 'car', 'km', 'system')");
         }
 
-        // 1 → 2 → 3 → 4 → 5 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
-        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 5, true, Migrations.ALL)) {
+        // 1 → … → 6 순서로 올리고, Room이 기대하는 최신 구조와 정확히 같은지까지 검사
+        try (SupportSQLiteDatabase v2 = helper.runMigrationsAndValidate(TEST_DB, 6, true, Migrations.ALL)) {
             try (Cursor c = v2.query("SELECT name, logo, modelYear FROM vehicles WHERE id = 'car'")) {
                 assertTrue(c.moveToFirst());
                 assertEquals("M340i", c.getString(0));
@@ -111,6 +111,32 @@ public class MigrationTest {
                 assertTrue(c.moveToFirst());
                 assertEquals("09:00", c.getString(0));
                 assertEquals(0, c.getInt(1)); // 기존 설정 유지
+            }
+        }
+    }
+
+    @Test
+    public void v5ToV6_attachmentsTableWorks_andDeletesWithRecord() throws IOException {
+        try (SupportSQLiteDatabase v5 = helper.createDatabase(TEST_DB + "-5", 5)) {
+            v5.execSQL("INSERT INTO vehicles (id, name, model, logo, modelYear, odometer, registrationDate, unit, theme) "
+                    + "VALUES ('car', '아반떼', '아반떼', 'hyundai', 2022, 30000, '', 'km', 'system')");
+            v5.execSQL("INSERT INTO entries (vehicleId, id, type, date, odometer, liters, cost, item, fuelType, "
+                    + "category, severity, resolved, text, place, address, maintenanceId, extraJson) VALUES "
+                    + "('car', 's1', 'notes', '2026-11-22', 31000, 0, 0, '', 'regular', '소음', 'medium', 0, "
+                    + "'끼익', '', '', '', '{}')");
+        }
+        try (SupportSQLiteDatabase v6 = helper.runMigrationsAndValidate(TEST_DB + "-5", 6, true, Migrations.ALL)) {
+            v6.execSQL("PRAGMA foreign_keys = ON");
+            v6.execSQL("INSERT INTO attachments (vehicleId, id, entryId, kind, fileName, orderIndex) "
+                    + "VALUES ('car', 'a1', 's1', 'photo', 'a1.jpg', 0)");
+            try (Cursor c = v6.query("SELECT durationMs FROM attachments WHERE id = 'a1'")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(0, c.getLong(0));
+            }
+            v6.execSQL("DELETE FROM entries WHERE id = 's1'");
+            try (Cursor c = v6.query("SELECT COUNT(*) FROM attachments")) {
+                assertTrue(c.moveToFirst());
+                assertEquals(0, c.getInt(0)); // 기록을 지우면 첨부도 함께
             }
         }
     }

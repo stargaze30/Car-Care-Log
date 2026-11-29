@@ -80,7 +80,7 @@ public class HistoryFragment extends GarageFragment {
         for (Entry e : g.entries) {
             if (matchesFilter(e) && searchableText(e).contains(query)) shown.add(e);
         }
-        records.submit(shown, g.entries, Format.of(g));
+        records.submit(shown, g.entries, g.attachments, Format.of(g));
         header.setEmpty(shown.isEmpty());
     }
 

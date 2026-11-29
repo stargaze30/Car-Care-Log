@@ -63,6 +63,12 @@
         <item name="indicatorTrackGapSize">0dp</item>
     </style>
 
+    <!-- 사진 미리보기 모서리 -->
+    <style name="Shape.Thumb" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">@dimen/button_corner</item>
+    </style>
+
     <style name="Shape.Window" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">@dimen/window_corner</item>

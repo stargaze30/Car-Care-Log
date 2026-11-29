@@ -9,6 +9,11 @@
     <!-- 정한 시각에 정확히 알림 확인 (Android 12~12L은 SCHEDULE_EXACT_ALARM, 13부터는 USE_EXACT_ALARM: 리마인더 앱용, 자동 허용) -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- 증상 사진·녹음 (W9 위험 권한: 쓸 때 사용자에게 물어봄) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:name=".CarCareApp"
@@ -30,6 +35,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 증상 사진 촬영 화면 (CameraX). 코드: ui/attach/CameraActivity -->
+        <activity
+            android:name=".ui.attach.CameraActivity"
+            android:exported="false" />
+
+        <!-- 증상 리포트 PDF·녹음 파일을 다른 앱(카카오톡·메일 등)으로 공유할 때 쓰는 주소. 경로: res/xml/file_paths.xml -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
         <!-- 매일 알림 시각(AlarmManager) / 재부팅·업데이트 후 다시 예약. 코드: notify/ReminderReceiver -->
         <receiver

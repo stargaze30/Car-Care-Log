@@ -34,6 +34,7 @@ public abstract class EditorDialog extends DialogFragment {
     /** 창을 열 때의 데이터. */
     protected GarageSnapshot garage;
     private boolean cannotOpen;
+    private EditorButtonsBinding buttons;
 
     /** 검사를 통과한 입력값을 실제로 저장하는 동작. */
     protected interface SaveAction {
@@ -75,7 +76,7 @@ public abstract class EditorDialog extends DialogFragment {
         }
 
         View form = createForm(getLayoutInflater());
-        EditorButtonsBinding buttons = EditorButtonsBinding.inflate(getLayoutInflater());
+        buttons = EditorButtonsBinding.inflate(getLayoutInflater());
         buttons.cancel.setOnClickListener(v -> dismiss());
         buttons.save.setOnClickListener(v -> trySave(buttons.save));
         Runnable delete = deleteAction();
@@ -114,14 +115,20 @@ public abstract class EditorDialog extends DialogFragment {
         if (cannotOpen) dismissAllowingStateLoss();
     }
 
-    private void trySave(Button save) {
+    /** 폼 안의 다른 버튼에서 [저장]과 똑같이 저장하고 싶을 때 (예: 저장하고 리포트 만들기). */
+    protected boolean save() {
+        return buttons != null && trySave(buttons.save);
+    }
+
+    /** 검사를 통과해 저장을 시작했으면 true. */
+    private boolean trySave(Button save) {
         errorView().setText("");
         SaveAction action;
         try {
             action = readForm();
         } catch (IllegalArgumentException e) {
             errorView().setText(e.getMessage());
-            return;
+            return false;
         }
         save.setEnabled(false);
         action.start(() -> {
@@ -133,6 +140,7 @@ public abstract class EditorDialog extends DialogFragment {
             save.setEnabled(true);
             errorView().setText(message);
         });
+        return true;
     }
 
     protected static Bundle args(String key, @Nullable String value) {

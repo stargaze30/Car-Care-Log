@@ -65,7 +65,7 @@ public class HomeFragment extends GarageFragment {
         b.recentList.removeAllViews();
         for (int i = 0; i < Math.min(RECENT_RECORDS_SHOWN, g.entries.size()); i++) {
             Entry entry = g.entries.get(i);
-            RecordCards.add(b.recentList, entry, g.entries, f, () -> openRecordEditor(entry.recordType(), entry));
+            RecordCards.add(b.recentList, entry, g.entries, g.attachments, f, () -> openRecordEditor(entry.recordType(), entry));
         }
         Ui.visible(b.recentEmpty, g.entries.isEmpty());
     }

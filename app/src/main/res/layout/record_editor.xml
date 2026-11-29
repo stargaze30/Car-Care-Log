@@ -4,6 +4,7 @@
     종류에 따라 필요 없는 칸은 코드에서 숨깁니다(RecordType 플래그 참고).
 -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -87,6 +88,40 @@
             android:maxLength="10000"
             android:minLines="3"
             android:singleLine="false" />
+
+        <!-- 증상 전용: 사진·녹음 + 증상 리포트 PDF. 코드: ui/attach/AttachmentEditor -->
+        <LinearLayout android:id="@+id/attachmentFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="사진·녹음 · 선택" />
+            <TextView style="@style/Text.Caption" android:text="소리는 녹음으로, 부위는 사진으로 남기면 정비소에서 설명하기 쉬워요." />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton android:id="@+id/takePhoto" style="@style/Button.Link.Icon" android:text="사진 찍기" app:icon="@drawable/ic_camera" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/pickPhoto" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="앨범" app:icon="@drawable/ic_photo" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/record" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="녹음" app:icon="@drawable/ic_mic" />
+            </LinearLayout>
+            <!-- 사진 미리보기 (item_photo_thumb.xml), 누르면 크게 보기·삭제 -->
+            <HorizontalScrollView
+                android:id="@+id/photoScroll"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+                <LinearLayout android:id="@+id/photoRow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+            </HorizontalScrollView>
+            <!-- 녹음 목록 (item_audio_row.xml) -->
+            <LinearLayout android:id="@+id/audioList" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical" />
+            <!-- 저장하고 정비소에 보여줄 PDF 만들기 (ui/report/ReportDialog) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/makeReport"
+                style="@style/Button.Secondary"
+                android:layout_marginTop="12dp"
+                android:text="저장하고 증상 리포트 만들기"
+                app:icon="@drawable/ic_report"
+                app:iconGravity="textStart" />
+        </LinearLayout>
 
         <!-- 정비 전용: 다음 교체 알림. 고른 값은 이 항목의 정비 항목 설정(Rule.remindDays)에 저장됩니다. -->
         <LinearLayout android:id="@+id/reminderFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">

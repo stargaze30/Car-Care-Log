@@ -1,6 +1,10 @@
 package com.carcare.nativeapp.ui.editor;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.SpannableStringBuilder;
@@ -11,11 +15,17 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.FragmentManager;
+import com.carcare.nativeapp.CarCareApp;
 import com.carcare.nativeapp.R;
+import com.carcare.nativeapp.data.AttachmentFiles;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.databinding.RecordEditorBinding;
@@ -29,10 +39,13 @@ import com.carcare.nativeapp.domain.Validation;
 import com.carcare.nativeapp.domain.VehicleStats;
 import com.carcare.nativeapp.notify.Notifications;
 import com.carcare.nativeapp.ui.GarageViewModel;
+import com.carcare.nativeapp.ui.attach.AttachmentEditor;
+import com.carcare.nativeapp.ui.attach.CameraActivity;
 import com.carcare.nativeapp.ui.common.CalendarEvents;
 import com.carcare.nativeapp.ui.common.DateFields;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
+import com.carcare.nativeapp.ui.report.ReportDialog;
 
 /**
  * 기록 추가/수정 창. 모든 기록 종류가 같은 폼(record_editor.xml)을 쓰고, 종류에 맞지 않는 칸은 숨깁니다.
@@ -53,6 +66,31 @@ public class RecordEditorDialog extends EditorDialog {
     private java.util.List<String> maintenanceItems = new java.util.ArrayList<>();
     /** 저장한 기록. "캘린더에 추가"를 골랐으면 저장 뒤 캘린더 일정에 씁니다. */
     @Nullable private Entry savedEntry;
+    /** 증상 기록의 사진·녹음 칸. 증상이 아니면 null. */
+    @Nullable private AttachmentEditor attachments;
+    /** 화면 회전 전 입력 중이던 첨부 목록. */
+    @Nullable private Bundle restoredState;
+    private boolean saved;
+    /** "저장하고 증상 리포트 만들기"를 눌렀는지. */
+    private boolean reportAfterSave;
+
+    // 다른 화면·권한 창의 결과를 받는 곳 (W3-1 registerForActivityResult). Fragment가 만들어질 때 등록해야 합니다.
+    private final ActivityResultLauncher<Intent> cameraLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || attachments == null) return;
+                String fileName = result.getData().getStringExtra(CameraActivity.EXTRA_FILE_NAME);
+                if (fileName != null) attachments.onPhotoTaken(fileName);
+            });
+    private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker = registerForActivityResult(
+            new ActivityResultContracts.PickVisualMedia(), uri -> {
+                if (uri != null && attachments != null) attachments.onPhotoPicked(uri);
+            });
+    private final ActivityResultLauncher<String> micPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestPermission(), granted -> {
+                if (attachments == null) return;
+                if (granted) attachments.startRecording();
+                else Toast.makeText(requireContext(), "마이크 권한이 있어야 녹음할 수 있어요.", Toast.LENGTH_LONG).show();
+            });
 
     public static void open(FragmentManager fm, RecordType type, @Nullable String entryId) {
         RecordEditorDialog dialog = new RecordEditorDialog();
@@ -100,7 +138,33 @@ public class RecordEditorDialog extends EditorDialog {
     }
 
     @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        restoredState = savedInstanceState;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (attachments != null) attachments.saveState(outState);
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (attachments == null) return;
+        attachments.release();
+        // 저장하지 않고 닫았으면 이번에 찍은 사진·녹음 지우기 (화면 회전은 제외)
+        if (!saved && !requireActivity().isChangingConfigurations()) attachments.discardPending();
+    }
+
+    @Override
     protected void onSaved() {
+        saved = true;
+        if (reportAfterSave && savedEntry != null) {
+            ReportDialog.open(getParentFragmentManager(), savedEntry.id);
+            return;
+        }
         Toast.makeText(requireContext(), "저장했습니다.", Toast.LENGTH_SHORT).show();
         if (savedEntry != null && form.addToCalendar.isChecked()) {
             CalendarEvents.open(requireActivity(), garage.vehicle, savedEntry, garage.entries, format);
@@ -128,6 +192,7 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.memoLabel, type.hasMemo());
         Ui.visible(form.memo, type.hasMemo());
         Ui.visible(form.addToCalendar, type == RecordType.MAINTENANCE || type == RecordType.TUNING);
+        setUpAttachments();
 
         form.placeLabel.setText(fuel ? "주유소명 · 선택" : type.hasItem() ? "정비소 / 장소명 · 선택" : "장소명 · 선택");
         form.memoLabel.setText(type.requiresText() ? "내용 · 필수" : "메모 · 선택");
@@ -190,6 +255,44 @@ public class RecordEditorDialog extends EditorDialog {
         hint.append(" 뒤에 교체할 때가 돼요.");
         if (rule.intervalKm != null) hint.append(" 거리는 주행 패턴으로 날짜를 예상해서 알려줘요.");
         form.reminderHint.setText(hint);
+    }
+
+    /** 증상 기록이면 사진·녹음 칸을 만듭니다. */
+    private void setUpAttachments() {
+        AttachmentFiles files = CarCareApp.from(requireContext()).repository().files();
+        boolean symptom = type == RecordType.SYMPTOM && files != null;
+        Ui.visible(form.attachmentFields, symptom);
+        if (!symptom) return;
+        java.util.List<Attachment> existing = previous == null ? new java.util.ArrayList<>() : garage.attachmentsOf(previous.id);
+        attachments = new AttachmentEditor(requireContext(), form, files, new AttachmentEditor.Host() {
+            @Override
+            public void takePhoto(String fileName) {
+                cameraLauncher.launch(CameraActivity.intent(requireContext(), fileName));
+            }
+
+            @Override
+            public void pickPhoto() {
+                photoPicker.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build());
+            }
+
+            @Override
+            public void startRecordingWithPermission() {
+                if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED) {
+                    attachments.startRecording();
+                } else {
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO);
+                }
+            }
+
+            @Override
+            public void makeReport() {
+                reportAfterSave = true;
+                if (!save()) reportAfterSave = false; // 입력값이 잘못돼 저장하지 못함
+            }
+        }, existing, restoredState);
     }
 
     private String selectedMaintenanceItem() {
@@ -310,6 +413,11 @@ public class RecordEditorDialog extends EditorDialog {
 
         Validation.entry(e);
         savedEntry = e;
+        if (attachments != null) {
+            java.util.List<Attachment> added = attachments.added();
+            java.util.List<String> removed = attachments.removedIds();
+            return (onSaved, onError) -> viewModel.saveEntryWithAttachments(e, added, removed, onSaved, onError);
+        }
         Rule rule = type == RecordType.MAINTENANCE ? ruleForSelectedItem() : null;
         if (rule != null && Reminders.canRemind(rule)) {
             int remindDays = Reminders.OPTION_DAYS[Math.max(0, form.reminder.getSelectedItemPosition())];

@@ -3,6 +3,7 @@ package com.carcare.nativeapp;
 import android.app.Application;
 import android.content.Context;
 import androidx.annotation.VisibleForTesting;
+import com.carcare.nativeapp.data.AttachmentFiles;
 import com.carcare.nativeapp.data.CarDatabase;
 import com.carcare.nativeapp.data.CarRepository;
 import com.carcare.nativeapp.notify.ReminderScheduler;
@@ -23,6 +24,8 @@ public class CarCareApp extends Application {
         super.onCreate();
         // 매일 설정한 시각에 교체 시기·주행거리를 확인하도록 예약 (DB를 읽으므로 백그라운드에서)
         io.execute(() -> ReminderScheduler.scheduleFromSettings(this));
+        // 지난번에 저장하지 않고 닫은 입력창의 사진·녹음 같은 남은 파일 정리
+        io.execute(() -> repository().cleanUpFiles(true));
     }
 
     public static CarCareApp from(Context context) {
@@ -30,7 +33,9 @@ public class CarCareApp extends Application {
     }
 
     public synchronized CarRepository repository() {
-        if (repository == null) repository = new CarRepository(CarDatabase.open(this));
+        if (repository == null) {
+            repository = new CarRepository(CarDatabase.open(this), new AttachmentFiles(getFilesDir()));
+        }
         return repository;
     }
 

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 입력창의 녹음 한 줄: [▶ 듣기] 녹음 1 · 0:12 ······ [삭제]. 코드: ui/attach/AttachmentEditor -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/play"
+        style="@style/Button.Link.Icon"
+        android:layout_gravity="center_vertical"
+        android:text="듣기"
+        app:icon="@drawable/ic_play" />
+    <TextView
+        android:id="@+id/label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:textColor="@color/ink"
+        android:textSize="15sp" />
+    <Button android:id="@+id/remove" style="@style/Button.Link.Danger" android:layout_gravity="center_vertical" android:text="삭제" />
+</LinearLayout>

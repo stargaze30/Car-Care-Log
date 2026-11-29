@@ -1,10 +1,12 @@
 package com.carcare.nativeapp.data;
 
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.data.entity.VehicleSpec;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -22,6 +24,15 @@ public final class GarageSnapshot {
     public List<Rule> rules;
     /** 선택된 차량의 내 차 정보 (타이어 사이즈 등). */
     public List<VehicleSpec> specs;
+    /** 선택된 차량의 기록에 붙은 사진·녹음. */
+    public List<Attachment> attachments = new ArrayList<>();
+
+    /** 기록 하나에 붙은 첨부 (순서대로). */
+    public List<Attachment> attachmentsOf(String entryId) {
+        List<Attachment> result = new ArrayList<>();
+        for (Attachment a : attachments) if (a.entryId.equals(entryId)) result.add(a);
+        return result;
+    }
 
     public Entry findEntry(String id) {
         for (Entry e : entries) if (e.id.equals(id)) return e;

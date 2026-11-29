@@ -8,6 +8,7 @@ import android.widget.TextView;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import com.carcare.nativeapp.R;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.ItemRecordBinding;
 import com.carcare.nativeapp.domain.Catalog;
@@ -27,16 +28,19 @@ public final class RecordCards {
     /**
      * @param allEntries 같은 차량의 전체 기록 (정비 비용을 지난번과 비교할 때 씀)
      */
-    public static void add(LinearLayout parent, Entry e, List<Entry> allEntries, Format format, Runnable onEdit) {
+    public static void add(LinearLayout parent, Entry e, List<Entry> allEntries, List<Attachment> attachments,
+                           Format format, Runnable onEdit) {
         ItemRecordBinding b = ItemRecordBinding.inflate(LayoutInflater.from(parent.getContext()), parent, true);
-        bind(b, e, allEntries, format, onEdit);
+        bind(b, e, allEntries, attachments, format, onEdit);
     }
 
     /**
      * 이미 만들어진 카드에 기록 내용을 채웁니다. RecyclerView가 카드를 재사용하므로,
      * 이전 기록의 내용이 남지 않게 모든 칸을 매번 다시 설정합니다(숨김 포함).
      */
-    public static void bind(ItemRecordBinding b, Entry e, List<Entry> allEntries, Format format, Runnable onEdit) {
+    /** @param attachments 이 차량 기록들의 사진·녹음 (증상 카드에 "사진 2", "녹음 1" 칩) */
+    public static void bind(ItemRecordBinding b, Entry e, List<Entry> allEntries, List<Attachment> attachments,
+                            Format format, Runnable onEdit) {
         Context context = b.getRoot().getContext();
         RecordType type = e.recordType();
         b.getRoot().setTag("entry-" + e.id);
@@ -59,7 +63,7 @@ public final class RecordCards {
         } else {
             Ui.visible(b.part, false);
         }
-        bindChips(b, e, allEntries, context);
+        bindChips(b, e, allEntries, attachments, context);
         Ui.textOrHide(b.place, e.place.equals(heading(e)) ? "" : e.place); // 메모는 장소가 곧 제목
         Ui.textOrHide(b.address, e.address);
         Ui.textOrHide(b.memo, e.text);
@@ -73,7 +77,8 @@ public final class RecordCards {
         return "";
     }
 
-    private static void bindChips(ItemRecordBinding b, Entry e, List<Entry> allEntries, Context context) {
+    private static void bindChips(ItemRecordBinding b, Entry e, List<Entry> allEntries, List<Attachment> attachments,
+                                  Context context) {
         b.chips.removeAllViews();
         int neutral = ContextCompat.getColor(context, R.color.chip_neutral);
         if (e.is(RecordType.FUEL)) {
@@ -94,6 +99,15 @@ public final class RecordCards {
         } else if (e.is(RecordType.SYMPTOM)) {
             addChip(b, "심각도 " + Catalog.SEVERITIES.labelOf(e.severity), severityColor(context, e.severity));
             addChip(b, e.resolved ? "해결됨" : "미해결", neutral);
+            int photos = 0;
+            int audios = 0;
+            for (Attachment a : attachments) {
+                if (!a.entryId.equals(e.id)) continue;
+                if (a.isPhoto()) photos++;
+                else if (a.isAudio()) audios++;
+            }
+            if (photos > 0) addChip(b, "사진 " + photos, neutral);
+            if (audios > 0) addChip(b, "녹음 " + audios, neutral);
         }
         Ui.visible(b.chips, b.chips.getChildCount() > 0);
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider로 다른 앱에 잠깐 보여줄 수 있는 폴더. 이 밖의 파일은 공유되지 않습니다. -->
+<paths>
+    <!-- 만든 증상 리포트 PDF (cache/reports/) -->
+    <cache-path name="reports" path="reports/" />
+    <!-- 저장된 사진·녹음 (files/attachments/) -->
+    <files-path name="attachments" path="attachments/" />
+</paths>

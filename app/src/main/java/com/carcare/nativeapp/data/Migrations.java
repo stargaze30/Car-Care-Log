@@ -65,5 +65,19 @@ public final class Migrations {
         }
     };
 
-    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5};
+    /** v5 → v6: 기록에 붙이는 사진·녹음(attachments 표). SQL은 app/schemas/.../6.json의 createSql. */
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS `attachments` (`vehicleId` TEXT NOT NULL, `id` TEXT NOT NULL, "
+                    + "`entryId` TEXT NOT NULL, `kind` TEXT NOT NULL, `fileName` TEXT NOT NULL, "
+                    + "`durationMs` INTEGER NOT NULL DEFAULT 0, `orderIndex` INTEGER NOT NULL, "
+                    + "PRIMARY KEY(`vehicleId`, `id`), FOREIGN KEY(`vehicleId`, `entryId`) "
+                    + "REFERENCES `entries`(`vehicleId`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_attachments_vehicleId_entryId` "
+                    + "ON `attachments` (`vehicleId`, `entryId`)");
+        }
+    };
+
+    public static final Migration[] ALL = {MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6};
 }

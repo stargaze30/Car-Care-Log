@@ -10,16 +10,23 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.carcare.nativeapp.CarCareApp;
+import com.carcare.nativeapp.data.AttachmentFiles;
 import com.carcare.nativeapp.data.CarRepository;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.data.backup.BackupCodec;
 import com.carcare.nativeapp.data.backup.BackupFiles;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.dev.SampleData;
+import com.carcare.nativeapp.domain.SymptomReport;
+import com.carcare.nativeapp.domain.VehicleStats;
 import com.carcare.nativeapp.notify.ReminderScheduler;
 import com.carcare.nativeapp.ui.common.Event;
+import com.carcare.nativeapp.ui.common.Format;
+import com.carcare.nativeapp.ui.report.ReportPdf;
+import java.io.File;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -104,6 +111,12 @@ public class GarageViewModel extends AndroidViewModel {
         change(() -> repo.setOdometerReminder(enabled), null, null);
     }
 
+    /** 증상 기록 저장 + 입력창에서 붙이거나 뺀 사진·녹음 반영. */
+    public void saveEntryWithAttachments(Entry entry, java.util.List<com.carcare.nativeapp.data.entity.Attachment> added,
+                                         java.util.List<String> removedIds, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveEntryWithAttachments(entry, added, removedIds), onSaved, onError);
+    }
+
     public void deleteEntry(Entry entry) {
         change(() -> repo.deleteEntry(entry), null, null);
     }
@@ -143,6 +156,65 @@ public class GarageViewModel extends AndroidViewModel {
         change(() -> repo.saveSpecs(vehicleId, specs), onSaved, onError);
     }
 
+    // ================================================================ 증상 리포트
+
+    /** 만든 증상 리포트 PDF와 함께 보낼 녹음 파일. */
+    public static final class ReportFile {
+        public final File pdf;
+        public final java.util.List<File> audios;
+        /** 저장할 때 기본 파일 이름. 예: 증상리포트_샘플아반떼_2026-11-22.pdf */
+        public final String fileName;
+        /** 공유 제목. 예: 샘플 아반떼 증상 리포트 · 소음 (2026-11-22) */
+        public final String subject;
+        public final int pages;
+
+        ReportFile(File pdf, java.util.List<File> audios, String fileName, String subject, int pages) {
+            this.pdf = pdf;
+            this.audios = audios;
+            this.fileName = fileName;
+            this.subject = subject;
+            this.pages = pages;
+        }
+    }
+
+    /** 증상 기록 하나로 PDF를 만듭니다 (cache/reports/, 이전 리포트는 지움). */
+    public void buildSymptomReport(String entryId, Consumer<ReportFile> onReady, Consumer<String> onError) {
+        run(() -> {
+            GarageSnapshot g = repo.snapshot();
+            Entry e = g.findEntry(entryId);
+            AttachmentFiles files = repo.files();
+            if (e == null || files == null) throw new IllegalArgumentException("기록을 찾을 수 없습니다.");
+            Format f = Format.of(g);
+            SymptomReport report = SymptomReport.build(g.vehicle, Format.vehicleDescription(g.vehicle),
+                    VehicleStats.currentOdometer(g.vehicle, g.entries), e, g.entries, g.attachments,
+                    java.time.LocalDate.now(), f::distance);
+            File dir = new File(getApplication().getCacheDir(), "reports");
+            File[] old = dir.listFiles();
+            if (old != null) for (File file : old) //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            File pdf = new File(dir, report.fileBaseName + ".pdf");
+            int pages = ReportPdf.write(report, a -> files.file(a.fileName), pdf);
+            java.util.List<File> audios = new java.util.ArrayList<>();
+            for (Attachment a : report.audios) audios.add(files.file(a.fileName));
+            String subject = g.vehicle.name + " 증상 리포트 · " + e.category + " (" + e.date + ")";
+            return new ReportFile(pdf, audios, pdf.getName(), subject, pages);
+        }, onReady, onError);
+    }
+
+    /** 파일을 사용자가 고른 곳(uri)에 복사 (PDF 파일로 저장). */
+    public void copyFile(File source, Uri target, Runnable onDone) {
+        run(() -> {
+            try (java.io.InputStream in = new java.io.FileInputStream(source);
+                 java.io.OutputStream out = getApplication().getContentResolver().openOutputStream(target)) {
+                if (out == null) throw new java.io.IOException("파일을 저장하지 못했습니다.");
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) != -1) out.write(buffer, 0, n);
+            }
+            return true;
+        }, ok -> onDone.run(), null);
+    }
+
     // ================================================================ 백업
 
     public void buildJsonExport(Consumer<String> onReady) {
@@ -166,7 +238,10 @@ public class GarageViewModel extends AndroidViewModel {
     }
 
     public void importBackup(BackupCodec.ImportPlan plan) {
-        change(() -> BackupCodec.apply(repo, plan), null, null);
+        change(() -> {
+            BackupCodec.apply(repo, plan);
+            repo.cleanUpFiles(false); // 바뀐 차량·기록의 사진·녹음 파일 정리 (백업에는 첨부 파일이 없음)
+        }, null, null);
     }
 
     // ================================================================ 개발용 (제출 전 삭제)

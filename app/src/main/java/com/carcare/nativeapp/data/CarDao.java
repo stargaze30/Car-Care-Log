@@ -3,6 +3,7 @@ package com.carcare.nativeapp.data;
 import androidx.room.Dao;
 import androidx.room.Query;
 import androidx.room.Upsert;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
@@ -33,6 +34,12 @@ public interface CarDao {
     @Query("SELECT * FROM vehicle_specs WHERE vehicleId = :vehicleId ORDER BY orderIndex, id")
     List<VehicleSpec> specs(String vehicleId);
 
+    @Query("SELECT * FROM attachments WHERE vehicleId = :vehicleId ORDER BY entryId, orderIndex, id")
+    List<Attachment> attachments(String vehicleId);
+
+    @Query("SELECT fileName FROM attachments")
+    List<String> allAttachmentFileNames();
+
     // ---- 저장 (있으면 수정, 없으면 추가) ----
     @Upsert
     void saveVehicle(Vehicle vehicle);
@@ -48,6 +55,12 @@ public interface CarDao {
 
     @Upsert
     void saveSpec(VehicleSpec spec);
+
+    @Upsert
+    void saveAttachment(Attachment attachment);
+
+    @Query("DELETE FROM attachments WHERE vehicleId = :vehicleId AND id = :id")
+    void deleteAttachment(String vehicleId, String id);
 
     // ---- 삭제 ----
     @Query("DELETE FROM entries WHERE vehicleId = :vehicleId AND id = :id")

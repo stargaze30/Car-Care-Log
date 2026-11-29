@@ -1,5 +1,7 @@
 package com.carcare.nativeapp.data;
 
+import androidx.annotation.Nullable;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Rule;
@@ -9,6 +11,8 @@ import com.carcare.nativeapp.domain.MaintenanceItems;
 import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
+import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.Callable;
 
@@ -19,11 +23,21 @@ import java.util.concurrent.Callable;
 public class CarRepository {
     private final CarDatabase db;
     private final CarDao dao;
+    /** 사진·녹음 파일 저장소. 파일이 필요 없는 테스트에서는 null. */
+    @Nullable private final AttachmentFiles files;
 
     public CarRepository(CarDatabase db) {
+        this(db, null);
+    }
+
+    public CarRepository(CarDatabase db, @Nullable AttachmentFiles files) {
         this.db = db;
         this.dao = db.carDao();
+        this.files = files;
     }
+
+    @Nullable
+    public AttachmentFiles files() { return files; }
 
     public CarDao dao() { return dao; }
 
@@ -57,6 +71,7 @@ public class CarRepository {
             s.entries = dao.entries(s.vehicle.id);
             s.rules = dao.rules(s.vehicle.id);
             s.specs = dao.specs(s.vehicle.id);
+            s.attachments = dao.attachments(s.vehicle.id);
             return s;
         });
     }
@@ -80,11 +95,46 @@ public class CarRepository {
         });
     }
 
+    /**
+     * 기록과 사진·녹음을 함께 저장합니다.
+     * added: 입력창에서 새로 붙인 첨부(파일은 아직 pending/에 있음), removedIds: 입력창에서 뺀 첨부.
+     */
+    public void saveEntryWithAttachments(Entry entry, List<Attachment> added, List<String> removedIds) {
+        db.runInTransaction(() -> {
+            saveEntry(entry);
+            for (String id : removedIds) dao.deleteAttachment(entry.vehicleId, id);
+            for (Attachment a : added) {
+                a.vehicleId = entry.vehicleId;
+                a.entryId = entry.id;
+                dao.saveAttachment(a);
+            }
+            // DB에 다 넣은 뒤 파일을 옮깁니다. 옮기다 실패하면 예외 → DB 변경도 취소됩니다.
+            for (Attachment a : added) commitFile(a.fileName);
+        });
+        cleanUpFiles(false); // 뺀 첨부의 파일 지우기
+    }
+
+    private void commitFile(String fileName) {
+        if (files == null) return;
+        try {
+            files.commit(fileName);
+        } catch (IOException e) {
+            throw new IllegalStateException(e.getMessage(), e);
+        }
+    }
+
+    /** DB에 없는 첨부 파일을 지웁니다. includingPending이면 입력 중이던 임시 파일까지 (앱 시작 때). */
+    public void cleanUpFiles(boolean includingPending) {
+        if (files == null) return;
+        files.cleanUp(new HashSet<>(dao.allAttachmentFileNames()), includingPending);
+    }
+
     public void deleteEntry(Entry entry) {
         db.runInTransaction(() -> {
             dao.detachMaintenance(entry.vehicleId, entry.id);
-            dao.deleteEntry(entry.vehicleId, entry.id);
+            dao.deleteEntry(entry.vehicleId, entry.id); // 첨부 행은 CASCADE로 함께 삭제
         });
+        cleanUpFiles(false);
     }
 
     private boolean isMaintenance(String vehicleId, String entryId) {
@@ -124,6 +174,7 @@ public class CarRepository {
             dao.deleteVehicle(id);
             if (dao.preferences().currentVehicleId.equals(id)) selectVehicle(dao.vehicles().get(0).id);
         });
+        cleanUpFiles(false);
     }
 
     /** 거리 단위·테마는 차량별로 저장됩니다. */

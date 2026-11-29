@@ -17,6 +17,7 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── DueCalculator.java       교체 시기(지남/임박/관리 중) 계산 + 거리 기준 도달 예상일
 │   ├── DrivingPace.java         주행 패턴: 하루 평균 주행거리, 도달 예상일, 주행거리 기록이 오래됐는지
 │   ├── Reminders.java           알림을 보낼지 정하는 규칙 (교체 알림·주행거리 알림)
+│   ├── SymptomReport.java       증상 리포트에 들어갈 내용 (표·사진·녹음·참고 이력)
 │   └── VehicleStats.java        주행거리·연비·지출 통계
 ├── data/                        ★ 저장
 │   ├── entity/                  Room 테이블 (Vehicle, Entry, Rule, Preferences)
@@ -24,6 +25,7 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── CarDatabase.java         DB 정의 + 버전
 │   ├── Migrations.java          DB 버전 업그레이드 SQL
 │   ├── CarRepository.java       저장·삭제 (검증 + 트랜잭션)
+│   ├── AttachmentFiles.java     사진·녹음 파일 위치 (files/attachments, 입력 중엔 attachments-pending) + 정리
 │   ├── GarageSnapshot.java      화면이 그리는 데이터 한 묶음
 │   └── backup/                  JSON 백업·CSV, 파일 읽기/쓰기
 ├── notify/                      ★ 알림
@@ -36,6 +38,8 @@ app/src/main/java/com/carcare/nativeapp/
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
     ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
+    ├── attach/                  증상 사진·녹음: CameraActivity(CameraX), AttachmentEditor(입력창 칸), Photos, AudioRecorder/Player
+    ├── report/                  증상 리포트: ReportPdf(PdfDocument로 A4 그리기), ReportDialog(공유·파일로 저장)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
     │   └── history/             기록 목록은 RecyclerView: RecordAdapter(카드) + HistoryHeaderAdapter(제목·필터·검색)를 ConcatAdapter로
     │   └── stats/chart/         직접 그린 그래프 View (StackedBarChartView, LineChartView, ChartMath)
@@ -133,6 +137,7 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 | 3 | entries에 partInfo·oilViscosity·oilSpec·oilLiters, vehicle_specs(내 차 정보) 표 추가 | `MIGRATION_2_3` |
 | 4 | rules에 remindDays·remindedKey(다음 교체 알림), preferences에 odometerReminder·odometerPromptedOn(주행거리 알림) | `MIGRATION_3_4` |
 | 5 | preferences에 reminderTime(알림 시각, 기본 09:00) | `MIGRATION_4_5` |
+| 6 | attachments(기록에 붙인 사진·녹음, 기록 삭제 시 CASCADE) 표 추가 | `MIGRATION_5_6` |
 
 DB 버전을 올리면 이 표와 `androidTest/MigrationTest`에 한 줄씩 추가하세요.
 
@@ -153,5 +158,5 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 
 ## 버전 정보
 
-Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · RecyclerView 1.4.0 · AppCompat 1.8.0 · Material 1.14.0
+Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · RecyclerView 1.4.0 · CameraX 1.6.2 · AppCompat 1.8.0 · Material 1.14.0
 라이브러리 버전은 `gradle/libs.versions.toml` 한 곳에서 관리합니다.

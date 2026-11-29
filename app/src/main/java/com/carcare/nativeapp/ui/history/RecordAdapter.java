@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
+import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.databinding.ItemRecordBinding;
 import com.carcare.nativeapp.ui.common.Format;
@@ -25,6 +26,8 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.Holder> {
     private List<Entry> items = new ArrayList<>();
     /** 같은 차량의 전체 기록 (정비 비용을 지난번과 비교할 때 씀). */
     private List<Entry> allEntries = new ArrayList<>();
+    /** 증상 카드의 "사진 2 · 녹음 1" 칩용. */
+    private List<Attachment> attachments = new ArrayList<>();
     private Format format;
 
     /** @param onEdit 카드를 눌렀을 때 (수정·삭제 창 열기) */
@@ -37,9 +40,10 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.Holder> {
      * 필터·검색·저장 때마다 목록이 통째로 바뀌므로 수업(W11)처럼 notifyDataSetChanged()를 씁니다.
      */
     @SuppressLint("NotifyDataSetChanged")
-    public void submit(List<Entry> items, List<Entry> allEntries, Format format) {
+    public void submit(List<Entry> items, List<Entry> allEntries, List<Attachment> attachments, Format format) {
         this.items = items;
         this.allEntries = allEntries;
+        this.attachments = attachments;
         this.format = format;
         notifyDataSetChanged();
     }
@@ -63,7 +67,7 @@ public class RecordAdapter extends RecyclerView.Adapter<RecordAdapter.Holder> {
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Entry e = items.get(position);
-        RecordCards.bind(holder.b, e, allEntries, format, () -> onEdit.accept(e));
+        RecordCards.bind(holder.b, e, allEntries, attachments, format, () -> onEdit.accept(e));
     }
 
     @Override
