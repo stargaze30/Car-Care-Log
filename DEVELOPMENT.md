@@ -18,6 +18,7 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── DrivingPace.java         주행 패턴: 하루 평균 주행거리, 도달 예상일, 주행거리 기록이 오래됐는지
 │   ├── Reminders.java           알림을 보낼지 정하는 규칙 (교체 알림·주행거리 알림)
 │   ├── SymptomReport.java       증상 리포트에 들어갈 내용 (표·사진·녹음·참고 이력)
+│   ├── ReceiptParser.java       영수증 글자 → 날짜·비용·정비소·항목·오일 정보 (규칙, ReceiptParserTest)
 │   └── VehicleStats.java        주행거리·연비·지출 통계
 ├── data/                        ★ 저장
 │   ├── entity/                  Room 테이블 (Vehicle, Entry, Rule, Preferences)
@@ -38,7 +39,8 @@ app/src/main/java/com/carcare/nativeapp/
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
     ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
-    ├── attach/                  증상 사진·녹음: CameraActivity(CameraX), AttachmentEditor(입력창 칸), Photos, AudioRecorder/Player
+    ├── attach/                  사진·녹음·영수증: CameraActivity(CameraX), AttachmentEditor(증상 칸), ReceiptFiller(영수증으로 채우기),
+    │                            ReceiptReader(ML Kit 한국어 글자 인식), Photos, AudioRecorder/Player
     ├── report/                  증상 리포트: ReportPdf(PdfDocument로 A4 그리기), ReportDialog(공유·파일로 저장)
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
     │   └── history/             기록 목록은 RecyclerView: RecordAdapter(카드) + HistoryHeaderAdapter(제목·필터·검색)를 ConcatAdapter로
@@ -120,6 +122,11 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 하루 평균 주행거리를 구하는 기간(180일)·최소 기간(14일)·"오래됨" 기준(30일)은 `domain/DrivingPace.java` 맨 위 상수.
 개발 중에는 설정 탭 개발용 카드의 "알림 지금 확인"으로 바로 확인할 수 있습니다(이미 보낸 기록 무시).
 
+### 영수증 인식 규칙 고치기
+`domain/ReceiptParser.java`: 총액 줄 키워드(`PAID_KEYWORDS`, `TOTAL_KEYWORDS`), 정비 항목 다른 이름(`ALIASES`), 정비소 이름 힌트(`SHOP_HINTS`).
+실제 영수증에서 잘못 읽은 줄을 `ReceiptParserTest`에 넣고 고치면 됩니다. ML Kit가 0을 O로 읽는 것처럼 글자 인식이 틀리는 경우도 여기서 보정합니다.
+ML Kit 라이브러리가 넣는 INTERNET 권한은 `AndroidManifest.xml`에서 `tools:node="remove"`로 뺐습니다(모델이 앱 안에 있어 필요 없음).
+
 ### 새 탭 추가
 1. `res/layout/fragment_새탭.xml`
 2. `ui/새탭/새탭Fragment.java` — `GarageFragment` 상속, `bindViews()`·`render()` 구현
@@ -158,5 +165,5 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 
 ## 버전 정보
 
-Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · RecyclerView 1.4.0 · CameraX 1.6.2 · AppCompat 1.8.0 · Material 1.14.0
+Java 17 · minSdk 26 · compile/targetSdk 36 · AGP 9.4.1 · Gradle 9.6.0 · Room 2.8.4 · WorkManager 2.10.0 · RecyclerView 1.4.0 · CameraX 1.6.2 · ML Kit 한국어 글자 인식 16.0.1 · AppCompat 1.8.0 · Material 1.14.0
 라이브러리 버전은 `gradle/libs.versions.toml` 한 곳에서 관리합니다.

@@ -93,6 +93,12 @@ public final class RecordCards {
                 int color = p > 0 ? R.color.status_overdue_bg : p < 0 ? R.color.status_ok_bg : R.color.chip_neutral;
                 addChip(b, text, ContextCompat.getColor(context, color));
             }
+            for (Attachment a : attachments) {
+                if (a.entryId.equals(e.id) && a.isReceipt()) {
+                    addChip(b, "영수증", neutral);
+                    break;
+                }
+            }
             if (!e.oilViscosity.isEmpty()) addChip(b, e.oilViscosity, neutral);
             if (!e.oilSpec.isEmpty()) addChip(b, e.oilSpec, neutral);
             if (e.oilLiters > 0) addChip(b, Format.number(e.oilLiters) + " L", neutral);

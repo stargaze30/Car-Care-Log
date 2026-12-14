@@ -54,6 +54,8 @@ dependencies {
     implementation(libs.exifinterface)
     // CameraX의 비동기 결과(ListenableFuture) 클래스. 없으면 camera-view를 컴파일하지 못함
     implementation(libs.concurrent.futures)
+    // 영수증 글자 인식 (ML Kit 한국어, 모델이 앱에 들어 있어 인터넷 없이 동작)
+    implementation(libs.mlkit.text.korean)
     // 하루 한 번 교체 시기·주행거리를 확인해 알림을 보냅니다 (notify/ReminderWorker).
     implementation(libs.work.runtime)
 

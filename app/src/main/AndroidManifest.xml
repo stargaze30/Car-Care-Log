@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- INTERNET 권한이 없습니다. 모든 기록은 기기 안 Room DB에만 저장됩니다. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        ML Kit(영수증 글자 인식) 라이브러리가 사용 기록 전송용으로 INTERNET 권한을 넣는데,
+        글자 인식 모델은 앱 안에 있어 인터넷이 필요 없으므로 뺍니다. 이 앱은 기록을 밖으로 보내지 않습니다.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
 
     <!-- 다음 교체 알림·주행거리 알림 (Android 13부터는 사용자가 허용해야 보입니다) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

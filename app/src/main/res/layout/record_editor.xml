@@ -14,6 +14,36 @@
         android:orientation="vertical"
         android:padding="20dp">
 
+        <!--
+            정비 전용: 영수증으로 채우기 (차별점 D). 영수증을 찍거나 고르면 글자를 읽어
+            날짜·주행거리·항목·비용·정비소·오일 정보를 채우고, 영수증 사진은 이 기록에 붙여 둡니다.
+            코드: RecordEditorDialog의 "영수증" 부분, ui/attach/ReceiptReader, domain/ReceiptParser
+        -->
+        <LinearLayout android:id="@+id/receiptFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:layout_marginTop="0dp" android:text="영수증으로 채우기 · 선택" />
+            <TextView style="@style/Text.Caption" android:text="영수증을 찍으면 날짜·비용·정비소·항목을 채워 줘요. 저장 전에 맞는지 확인해 주세요." />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton android:id="@+id/scanReceipt" style="@style/Button.Link.Icon" android:text="영수증 촬영" app:icon="@drawable/ic_receipt" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/pickReceipt" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="앨범에서" app:icon="@drawable/ic_photo" />
+            </LinearLayout>
+            <!-- 붙여 둔 영수증 사진: 미리보기 · 크게 보기 · 빼기 -->
+            <LinearLayout android:id="@+id/receiptRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+                <com.google.android.material.imageview.ShapeableImageView
+                    android:id="@+id/receiptThumb"
+                    android:layout_width="56dp"
+                    android:layout_height="56dp"
+                    android:background="@color/chip_neutral"
+                    android:contentDescription="영수증 사진, 눌러서 크게 보기"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:scaleType="centerCrop"
+                    app:shapeAppearanceOverlay="@style/Shape.Thumb" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="영수증 사진" android:textColor="@color/ink" android:textSize="15sp" />
+                <Button android:id="@+id/removeReceipt" style="@style/Button.Link.Danger" android:layout_gravity="center_vertical" android:text="빼기" />
+            </LinearLayout>
+            <!-- "영수증을 읽는 중…" / "영수증에서 읽음: 날짜 · 비용 · 정비소 — 맞는지 확인해 주세요." -->
+            <TextView android:id="@+id/receiptStatus" style="@style/Text.Caption" android:layout_marginTop="6dp" android:textColor="@color/ink" android:visibility="gone" />
+        </LinearLayout>
+
         <!-- 누르면 달력이 열립니다 (DateFields) -->
         <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="날짜 · 필수" />
         <EditText android:id="@+id/date" style="@style/Field" android:contentDescription="기록 날짜" android:inputType="none" />
@@ -35,8 +65,20 @@
         <Spinner android:id="@+id/itemChoice" style="@style/Field" android:contentDescription="정비 항목" />
         <EditText android:id="@+id/item" style="@style/Field" android:contentDescription="튜닝 항목" android:hint="예: 휠 교체, 브레이스" android:inputType="textCapSentences" android:maxLength="200" />
 
-        <!-- 정비 전용: 사용 부품·제품. 엔진오일이면 "오일 제품명"으로 바뀌고 아래 오일 칸이 나타납니다. -->
+        <!--
+            정비 전용: [상세 정보 입력]을 눌러야 펼쳐지는 칸 (입력창이 복잡하다는 피드백으로 접어 둠).
+            사용 부품·제품, 엔진오일이면 "오일 제품명"으로 바뀌고 점도·주입량·규격 칸이 나타납니다.
+            이미 상세 정보가 있는 기록을 고칠 때나 영수증에서 읽었을 때는 펼친 채로 엽니다.
+        -->
         <LinearLayout android:id="@+id/maintenanceDetails" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/toggleDetails"
+                style="@style/Button.Link.Icon"
+                android:layout_gravity="start"
+                android:layout_marginTop="12dp"
+                android:text="상세 정보 입력"
+                app:icon="@drawable/ic_expand_more" />
+            <LinearLayout android:id="@+id/detailFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/partLabel" style="@style/Label" android:text="사용 부품·제품 · 선택" />
             <EditText android:id="@+id/partInfo" style="@style/Field" android:contentDescription="사용 부품·제품" android:hint="제품명이나 부품번호" android:inputType="text" android:maxLength="200" />
 
@@ -53,6 +95,7 @@
                 </LinearLayout>
                 <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="오일 규격 · 선택" />
                 <EditText android:id="@+id/oilSpec" style="@style/Field" android:contentDescription="오일 규격" android:hint="예: BMW LL-04, API SP" android:inputType="textCapCharacters" android:maxLength="200" />
+            </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 

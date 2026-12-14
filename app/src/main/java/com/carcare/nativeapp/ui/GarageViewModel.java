@@ -91,12 +91,13 @@ public class GarageViewModel extends AndroidViewModel {
         change(() -> repo.saveEntry(entry), onSaved, onError);
     }
 
-    /** 정비 기록을 저장하면서 그 항목의 다음 교체 알림 설정도 함께 바꿉니다. */
-    public void saveEntryWithReminder(Entry entry, String ruleId, int remindDays, Runnable onSaved, Consumer<String> onError) {
-        change(() -> repo.runInTransaction(() -> {
-            repo.saveEntry(entry);
-            repo.setReminder(entry.vehicleId, ruleId, remindDays);
-        }), onSaved, onError);
+    /**
+     * 기록 + 첨부(사진·녹음·영수증) + 다음 교체 알림을 한 번에 저장합니다.
+     * @param ruleId 알림 설정을 바꿀 정비 항목. 바꾸지 않으면 null.
+     */
+    public void saveEntryAll(Entry entry, java.util.List<Attachment> added, java.util.List<String> removedIds,
+                             @Nullable String ruleId, int remindDays, Runnable onSaved, Consumer<String> onError) {
+        change(() -> repo.saveEntryAll(entry, added, removedIds, ruleId, remindDays), onSaved, onError);
     }
 
     /** 알림 시각을 저장하고 매일 예약도 그 시각으로 바꿉니다. */
@@ -109,12 +110,6 @@ public class GarageViewModel extends AndroidViewModel {
 
     public void setOdometerReminder(boolean enabled) {
         change(() -> repo.setOdometerReminder(enabled), null, null);
-    }
-
-    /** 증상 기록 저장 + 입력창에서 붙이거나 뺀 사진·녹음 반영. */
-    public void saveEntryWithAttachments(Entry entry, java.util.List<com.carcare.nativeapp.data.entity.Attachment> added,
-                                         java.util.List<String> removedIds, Runnable onSaved, Consumer<String> onError) {
-        change(() -> repo.saveEntryWithAttachments(entry, added, removedIds), onSaved, onError);
     }
 
     public void deleteEntry(Entry entry) {

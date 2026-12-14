@@ -18,12 +18,14 @@ import androidx.room.Index;
 public class Attachment {
     public static final String PHOTO = "photo";
     public static final String AUDIO = "audio";
+    /** 정비 영수증 사진 (영수증으로 채우기). kind 값만 추가라 DB 구조는 그대로 */
+    public static final String RECEIPT = "receipt";
 
     @NonNull public String vehicleId = "";
     @NonNull public String id = "";
     /** 붙어 있는 기록(Entry.id). */
     @NonNull public String entryId = "";
-    /** PHOTO 또는 AUDIO */
+    /** PHOTO, AUDIO 또는 RECEIPT */
     @NonNull public String kind = PHOTO;
     /** files/attachments/ 안의 파일 이름. 예: 3f2c….jpg */
     @NonNull public String fileName = "";
@@ -35,4 +37,6 @@ public class Attachment {
     public boolean isPhoto() { return PHOTO.equals(kind); }
 
     public boolean isAudio() { return AUDIO.equals(kind); }
+
+    public boolean isReceipt() { return RECEIPT.equals(kind); }
 }

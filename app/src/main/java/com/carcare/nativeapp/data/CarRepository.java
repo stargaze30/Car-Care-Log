@@ -100,8 +100,18 @@ public class CarRepository {
      * added: 입력창에서 새로 붙인 첨부(파일은 아직 pending/에 있음), removedIds: 입력창에서 뺀 첨부.
      */
     public void saveEntryWithAttachments(Entry entry, List<Attachment> added, List<String> removedIds) {
+        saveEntryAll(entry, added, removedIds, null, Reminders.OFF);
+    }
+
+    /**
+     * 기록 + 첨부 + (정비라면) 다음 교체 알림 설정을 한 트랜잭션으로 저장합니다.
+     * @param ruleId 알림 설정을 바꿀 정비 항목. 바꾸지 않으면 null.
+     */
+    public void saveEntryAll(Entry entry, List<Attachment> added, List<String> removedIds,
+                             @Nullable String ruleId, int remindDays) {
         db.runInTransaction(() -> {
             saveEntry(entry);
+            if (ruleId != null) setReminder(entry.vehicleId, ruleId, remindDays);
             for (String id : removedIds) dao.deleteAttachment(entry.vehicleId, id);
             for (Attachment a : added) {
                 a.vehicleId = entry.vehicleId;

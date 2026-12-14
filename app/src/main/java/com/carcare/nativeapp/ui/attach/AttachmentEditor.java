@@ -32,7 +32,7 @@ import java.util.Set;
  * 증상 입력창의 "사진·녹음" 칸 (record_editor.xml의 attachmentFields).
  *
  * <p>새로 찍은 사진·녹음은 저장 전까지 임시 폴더(pending/)에 두고, 저장을 누르면 기록과 함께 확정됩니다
- * ({@link #added()}, {@link #removedIds()} → CarRepository.saveEntryWithAttachments).
+ * ({@link #added()}, {@link #removedIds()} → CarRepository.saveEntryAll).
  * 취소하면 {@link #discardPending()}로 임시 파일을 지웁니다.
  *
  * <p>카메라·앨범·마이크 권한 요청은 Fragment만 할 수 있어서 {@link Host}(RecordEditorDialog)에 맡깁니다.

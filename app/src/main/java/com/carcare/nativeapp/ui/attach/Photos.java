@@ -3,6 +3,8 @@ package com.carcare.nativeapp.ui.attach;
 import android.content.ContentResolver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Matrix;
 import android.net.Uri;
 import androidx.annotation.Nullable;
@@ -37,7 +39,7 @@ public final class Photos {
         try (InputStream in = resolver.openInputStream(source)) {
             rotation = in == null ? 0 : new ExifInterface(in).getRotationDegrees();
         }
-        Bitmap result = fit(rotate(bitmap, rotation), 1600);
+        Bitmap result = onWhite(fit(rotate(bitmap, rotation), 1600));
         try (FileOutputStream fos = new FileOutputStream(out)) {
             result.compress(Bitmap.CompressFormat.JPEG, 85, fos);
         }
@@ -61,6 +63,18 @@ public final class Photos {
             // 방향 정보가 없으면 그대로
         }
         return rotate(bitmap, rotation);
+    }
+
+    /**
+     * 투명한 부분이 있는 그림(PNG 캡처 등)은 흰 바탕 위에 올립니다.
+     * JPG에는 투명이 없어 그대로 저장하면 투명 부분이 검게 변해, 검은 글씨가 안 보이게 됩니다.
+     */
+    private static Bitmap onWhite(Bitmap bitmap) {
+        if (!bitmap.hasAlpha()) return bitmap;
+        Bitmap white = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+        white.eraseColor(Color.WHITE);
+        new Canvas(white).drawBitmap(bitmap, 0, 0, null);
+        return white;
     }
 
     /** 2의 거듭제곱으로 줄이는 비율 (BitmapFactory 규칙). */

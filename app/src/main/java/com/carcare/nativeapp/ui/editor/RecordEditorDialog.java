@@ -33,6 +33,7 @@ import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.CostComparison;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
+import com.carcare.nativeapp.domain.ReceiptParser;
 import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.domain.Validation;
@@ -41,6 +42,7 @@ import com.carcare.nativeapp.notify.Notifications;
 import com.carcare.nativeapp.ui.GarageViewModel;
 import com.carcare.nativeapp.ui.attach.AttachmentEditor;
 import com.carcare.nativeapp.ui.attach.CameraActivity;
+import com.carcare.nativeapp.ui.attach.ReceiptFiller;
 import com.carcare.nativeapp.ui.common.CalendarEvents;
 import com.carcare.nativeapp.ui.common.DateFields;
 import com.carcare.nativeapp.ui.common.Format;
@@ -68,22 +70,30 @@ public class RecordEditorDialog extends EditorDialog {
     @Nullable private Entry savedEntry;
     /** 증상 기록의 사진·녹음 칸. 증상이 아니면 null. */
     @Nullable private AttachmentEditor attachments;
+    /** 정비 기록의 "영수증으로 채우기" 칸. 정비가 아니면 null. */
+    @Nullable private ReceiptFiller receipt;
     /** 화면 회전 전 입력 중이던 첨부 목록. */
     @Nullable private Bundle restoredState;
     private boolean saved;
+    /** 정비 "상세 정보 입력"이 펼쳐져 있는지. */
+    private boolean detailsOpen;
     /** "저장하고 증상 리포트 만들기"를 눌렀는지. */
     private boolean reportAfterSave;
 
     // 다른 화면·권한 창의 결과를 받는 곳 (W3-1 registerForActivityResult). Fragment가 만들어질 때 등록해야 합니다.
     private final ActivityResultLauncher<Intent> cameraLauncher = registerForActivityResult(
             new ActivityResultContracts.StartActivityForResult(), result -> {
-                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null || attachments == null) return;
+                if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) return;
                 String fileName = result.getData().getStringExtra(CameraActivity.EXTRA_FILE_NAME);
-                if (fileName != null) attachments.onPhotoTaken(fileName);
+                if (fileName == null) return;
+                if (receipt != null) receipt.onPhotoTaken(fileName);
+                else if (attachments != null) attachments.onPhotoTaken(fileName);
             });
     private final ActivityResultLauncher<PickVisualMediaRequest> photoPicker = registerForActivityResult(
             new ActivityResultContracts.PickVisualMedia(), uri -> {
-                if (uri != null && attachments != null) attachments.onPhotoPicked(uri);
+                if (uri == null) return;
+                if (receipt != null) receipt.onPhotoPicked(uri);
+                else if (attachments != null) attachments.onPhotoPicked(uri);
             });
     private final ActivityResultLauncher<String> micPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -147,11 +157,14 @@ public class RecordEditorDialog extends EditorDialog {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         if (attachments != null) attachments.saveState(outState);
+        if (receipt != null) receipt.saveState(outState);
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+        boolean closing = !saved && !requireActivity().isChangingConfigurations();
+        if (receipt != null && closing) receipt.discardPending();
         if (attachments == null) return;
         attachments.release();
         // 저장하지 않고 닫았으면 이번에 찍은 사진·녹음 지우기 (화면 회전은 제외)
@@ -193,6 +206,7 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.memo, type.hasMemo());
         Ui.visible(form.addToCalendar, type == RecordType.MAINTENANCE || type == RecordType.TUNING);
         setUpAttachments();
+        setUpReceipt();
 
         form.placeLabel.setText(fuel ? "주유소명 · 선택" : type.hasItem() ? "정비소 / 장소명 · 선택" : "장소명 · 선택");
         form.memoLabel.setText(type.requiresText() ? "내용 · 필수" : "메모 · 선택");
@@ -217,6 +231,7 @@ public class RecordEditorDialog extends EditorDialog {
             Ui.onSelected(form.reminder, position -> {
                 if (Reminders.OPTION_DAYS[position] != Reminders.OFF) Notifications.requestPermissionIfNeeded(requireActivity());
             });
+            form.toggleDetails.setOnClickListener(v -> setDetailsOpen(!detailsOpen));
             Ui.onTextChanged(form.cost, text -> updateCostComparison());
             Ui.onTextChanged(form.date, text -> updateCostComparison());
             updateItemDetails();
@@ -255,6 +270,67 @@ public class RecordEditorDialog extends EditorDialog {
         hint.append(" 뒤에 교체할 때가 돼요.");
         if (rule.intervalKm != null) hint.append(" 거리는 주행 패턴으로 날짜를 예상해서 알려줘요.");
         form.reminderHint.setText(hint);
+    }
+
+    /** 정비 기록이면 "영수증으로 채우기" 칸을 만듭니다. */
+    private void setUpReceipt() {
+        AttachmentFiles files = CarCareApp.from(requireContext()).repository().files();
+        boolean maintenance = type == RecordType.MAINTENANCE && files != null;
+        Ui.visible(form.receiptFields, maintenance);
+        if (!maintenance) return;
+        Attachment existing = null;
+        if (previous != null) {
+            for (Attachment a : garage.attachmentsOf(previous.id)) if (a.isReceipt()) existing = a;
+        }
+        receipt = new ReceiptFiller(requireContext(), form, files, new ReceiptFiller.Host() {
+            @Override
+            public void takePhoto(String fileName) {
+                cameraLauncher.launch(CameraActivity.intent(requireContext(), fileName));
+            }
+
+            @Override
+            public void pickPhoto() {
+                photoPicker.launch(new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build());
+            }
+
+            @Override
+            public java.util.List<String> knownItems() {
+                return maintenanceItems;
+            }
+
+            @Override
+            public void apply(ReceiptParser.Result r) {
+                applyReceipt(r);
+            }
+        }, existing, restoredState);
+    }
+
+    /** 영수증에서 읽은 값을 칸에 채웁니다 (못 찾은 칸은 그대로). */
+    private void applyReceipt(ReceiptParser.Result r) {
+        if (!r.date.isEmpty()) form.date.setText(r.date);
+        if (r.odometerKm > 0) form.odometer.setText(Format.plain(Math.round(format.toDisplay(r.odometerKm))));
+        if (!r.items.isEmpty()) {
+            int index = maintenanceItems.indexOf(r.items.get(0));
+            if (index >= 0) form.itemChoice.setSelection(index);
+            updateItemDetails();
+        }
+        if (r.cost > 0) form.cost.setText(Long.toString(r.cost));
+        if (!r.shop.isEmpty()) form.place.setText(r.shop);
+        boolean oil = MaintenanceItems.ENGINE_OIL.equals(selectedMaintenanceItem());
+        boolean details = false;
+        if (oil) {
+            if (!r.oilViscosity.isEmpty()) form.oilViscosity.setText(r.oilViscosity);
+            if (!r.oilSpec.isEmpty()) form.oilSpec.setText(r.oilSpec);
+            if (r.oilLiters > 0) form.oilLiters.setText(Format.plain(r.oilLiters));
+            details = !r.oilViscosity.isEmpty() || !r.oilSpec.isEmpty() || r.oilLiters > 0;
+        } else if (!r.partNumber.isEmpty()) {
+            form.partInfo.setText(r.partNumber);
+            details = true;
+        }
+        if (details) setDetailsOpen(true); // 영수증에서 읽은 상세 정보도 확인할 수 있게 펼침
+        updateCostComparison();
     }
 
     /** 증상 기록이면 사진·녹음 칸을 만듭니다. */
@@ -298,6 +374,14 @@ public class RecordEditorDialog extends EditorDialog {
     private String selectedMaintenanceItem() {
         int position = form.itemChoice.getSelectedItemPosition();
         return position < 0 || position >= maintenanceItems.size() ? "" : maintenanceItems.get(position);
+    }
+
+    /** 상세 정보(부품·오일 규격) 칸 펼치기/접기. */
+    private void setDetailsOpen(boolean open) {
+        detailsOpen = open;
+        Ui.visible(form.detailFields, open);
+        form.toggleDetails.setText(open ? "상세 정보 접기" : "상세 정보 입력");
+        form.toggleDetails.setIconResource(open ? R.drawable.ic_expand_less : R.drawable.ic_expand_more);
     }
 
     /** 엔진오일이면 오일 칸(점도·주입량·규격)을 보여주고, 부품 칸 이름을 "오일 제품명"으로. */
@@ -370,6 +454,11 @@ public class RecordEditorDialog extends EditorDialog {
         form.oilViscosity.setText(previous.oilViscosity);
         form.oilSpec.setText(previous.oilSpec);
         form.oilLiters.setText(previous.oilLiters > 0 ? Format.plain(previous.oilLiters) : "");
+        // 이미 적어 둔 상세 정보가 있으면 펼친 채로 보여줌
+        if (!previous.partInfo.isEmpty() || !previous.oilViscosity.isEmpty() || !previous.oilSpec.isEmpty()
+                || previous.oilLiters > 0) {
+            setDetailsOpen(true);
+        }
     }
 
     @Override
@@ -413,20 +502,30 @@ public class RecordEditorDialog extends EditorDialog {
 
         Validation.entry(e);
         savedEntry = e;
+        // 함께 저장할 것: 사진·녹음(증상) 또는 영수증(정비), 다음 교체 알림(정비)
+        java.util.List<Attachment> added = new java.util.ArrayList<>();
+        java.util.List<String> removed = new java.util.ArrayList<>();
         if (attachments != null) {
-            java.util.List<Attachment> added = attachments.added();
-            java.util.List<String> removed = attachments.removedIds();
-            return (onSaved, onError) -> viewModel.saveEntryWithAttachments(e, added, removed, onSaved, onError);
+            added.addAll(attachments.added());
+            removed.addAll(attachments.removedIds());
         }
+        if (receipt != null) {
+            added.addAll(receipt.added());
+            removed.addAll(receipt.removedIds());
+        }
+        String ruleId = null;
+        int remindDays = Reminders.OFF;
         Rule rule = type == RecordType.MAINTENANCE ? ruleForSelectedItem() : null;
         if (rule != null && Reminders.canRemind(rule)) {
-            int remindDays = Reminders.OPTION_DAYS[Math.max(0, form.reminder.getSelectedItemPosition())];
-            if (remindDays != rule.remindDays) {
-                String ruleId = rule.id;
-                return (onSaved, onError) -> viewModel.saveEntryWithReminder(e, ruleId, remindDays, onSaved, onError);
-            }
+            remindDays = Reminders.OPTION_DAYS[Math.max(0, form.reminder.getSelectedItemPosition())];
+            if (remindDays != rule.remindDays) ruleId = rule.id;
         }
-        return (onSaved, onError) -> viewModel.saveEntry(e, onSaved, onError);
+        if (added.isEmpty() && removed.isEmpty() && ruleId == null) {
+            return (onSaved, onError) -> viewModel.saveEntry(e, onSaved, onError);
+        }
+        String finalRuleId = ruleId;
+        int finalRemindDays = remindDays;
+        return (onSaved, onError) -> viewModel.saveEntryAll(e, added, removed, finalRuleId, finalRemindDays, onSaved, onError);
     }
 
     private static String previousOr(@Nullable String value) {
