@@ -15,6 +15,7 @@ import com.carcare.nativeapp.data.entity.Preferences;
 import com.carcare.nativeapp.data.entity.Vehicle;
 import com.carcare.nativeapp.domain.DrivingPace;
 import com.carcare.nativeapp.domain.Reminders;
+import com.carcare.nativeapp.widget.CarWidget;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -76,6 +77,7 @@ public class ReminderWorker extends Worker {
                 dao.savePreferences(prefs);
             }
         });
+        CarWidget.updateFromDatabase(context); // 날짜가 바뀌어 남은 일수·예상일도 바뀜
         if (!force) ReminderScheduler.scheduleFromSettings(context); // 내일 같은 시각
         return Result.success();
     }

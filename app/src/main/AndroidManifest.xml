@@ -45,6 +45,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 앱 아이콘을 길게 누르면 나오는 바로가기: + 주유 / + 정비 / 주행거리 -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <!-- 증상 사진 촬영 화면 (CameraX). 코드: ui/attach/CameraActivity -->
@@ -71,6 +75,19 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
+        </receiver>
+
+        <!-- 홈 화면 위젯: 주행거리·다음 교체 항목 + 바로 기록 버튼. 코드: widget/CarWidget, 모양: layout/widget_car.xml -->
+        <receiver
+            android:name=".widget.CarWidget"
+            android:exported="false"
+            android:label="차 관리 요약">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/car_widget_info" />
         </receiver>
     </application>
 </manifest>

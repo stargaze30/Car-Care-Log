@@ -26,6 +26,7 @@ import com.carcare.nativeapp.notify.ReminderScheduler;
 import com.carcare.nativeapp.ui.common.Event;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.report.ReportPdf;
+import com.carcare.nativeapp.widget.CarWidget;
 import java.io.File;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
@@ -61,7 +62,9 @@ public class GarageViewModel extends AndroidViewModel {
         io = app.io();
         run(() -> {
             repo.initialize();
-            return repo.hasVehicle() ? repo.snapshot() : null;
+            GarageSnapshot snapshot = repo.hasVehicle() ? repo.snapshot() : null;
+            CarWidget.update(application, snapshot); // 날짜가 바뀌었을 수 있으니 앱을 열 때마다 위젯도 새로
+            return snapshot;
         }, snapshot -> {
             if (snapshot == null) needsSetup.setValue(true);
             else publish(snapshot);
@@ -256,7 +259,9 @@ public class GarageViewModel extends AndroidViewModel {
     private void change(ThrowingRunnable work, @Nullable Runnable onSuccess, @Nullable Consumer<String> onError) {
         run(() -> {
             work.run();
-            return repo.snapshot();
+            GarageSnapshot snapshot = repo.snapshot();
+            CarWidget.update(getApplication(), snapshot); // 홈 화면 위젯도 같은 데이터로
+            return snapshot;
         }, snapshot -> {
             publish(snapshot);
             if (onSuccess != null) onSuccess.run();

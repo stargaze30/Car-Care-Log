@@ -35,8 +35,11 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── ReminderReceiver.java    예약 시각 / 재부팅·업데이트 때 불림 → Worker 실행 또는 다시 예약
 │   ├── ReminderWorker.java      모든 차량 확인 → 알림, 끝나면 다음 날 예약 (WorkManager)
 │   └── Notifications.java       알림 채널·권한·알림 모양. 누르면 MainActivity.openIntent로 화면 이동
+├── widget/                      ★ 홈 화면 위젯
+│   ├── CarWidget.java           AppWidgetProvider: RemoteViews로 그리기, 버튼 → MainActivity.openIntent
+│   └── WidgetSummary.java       위젯 글자 (차량·주행거리·교체 항목 2개, WidgetSummaryTest)
 └── ui/                          ★ 화면
-    ├── MainActivity.java        하단 탭 전환, 테마만 담당
+    ├── MainActivity.java        하단 탭 전환, 테마, 알림·바로가기·위젯으로 열릴 때 화면 이동(handleOpenRequest)
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
     ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents),
     │                            현재 위치→주소(CurrentPlace: LocationManager+Geocoder), 지도 앱 열기(MapLink), View 도우미
@@ -124,6 +127,13 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 하루 평균 주행거리를 구하는 기간(180일)·최소 기간(14일)·"오래됨" 기준(30일)은 `domain/DrivingPace.java` 맨 위 상수.
 개발 중에는 설정 탭 개발용 카드의 "알림 지금 확인"으로 바로 확인할 수 있습니다(이미 보낸 기록 무시).
 
+### 홈 화면 위젯·앱 바로가기 고치기
+- 위젯 모양: `res/layout/widget_car.xml` (RemoteViews라 LinearLayout·TextView·ImageView 같은 기본 뷰만 가능), 크기: `res/xml/car_widget_info.xml`
+- 위젯 글자: `widget/WidgetSummary.java` (단위 테스트: `WidgetSummaryTest`). 보여 줄 항목 수는 `DUE_ROWS`
+- 갱신: 저장할 때마다 `GarageViewModel.change()`가, 매일 알림 확인 때 `ReminderWorker`가 `CarWidget.update…`를 부릅니다
+- 앱 바로가기: `res/xml/shortcuts.xml`. 새 바로가기는 extra `open` 값을 정하고 `MainActivity.editorFor()`에 한 줄 추가
+- 위젯·바로가기에서 열 화면 이름은 `MainActivity.OPEN_*` 상수
+
 ### 영수증 인식 규칙 고치기
 `domain/ReceiptParser.java`: 총액 줄 키워드(`PAID_KEYWORDS`, `TOTAL_KEYWORDS`), 정비 항목 다른 이름(`ALIASES`), 정비소 이름 힌트(`SHOP_HINTS`).
 실제 영수증에서 잘못 읽은 줄을 `ReceiptParserTest`에 넣고 고치면 됩니다. ML Kit가 0을 O로 읽는 것처럼 글자 인식이 틀리는 경우도 여기서 보정합니다.
@@ -161,7 +171,7 @@ Android Studio에서 프로젝트 폴더를 열고 실행하면 됩니다. 터�
 ./gradlew lintDebug                  # 코드 검사
 ```
 
-- 단위 테스트: `app/src/test/` — domain, backup
+- 단위 테스트: `app/src/test/` — domain, backup, widget
 - 기록을 지우지 않고 기기 테스트를 돌리려면: `./gradlew assembleDebug assembleDebugAndroidTest` 후 두 APK를 `adb install -r`로 설치하고 `adb shell am instrument -w com.carcare.nativeapp.test/androidx.test.runner.AndroidJUnitRunner`
 - 기기 테스트: `app/src/androidTest/` — **메모리 DB를 쓰므로 실제 휴대폰에서 돌려도 기록이 지워지지 않습니다.** `MigrationTest`는 옛 DB → 새 DB 업그레이드를 검사합니다.
 

@@ -31,14 +31,17 @@ import com.carcare.nativeapp.ui.stats.StatsFragment;
 /**
  * 앱의 유일한 Activity. 하는 일은 세 가지뿐입니다:
  * 하단 탭 전환, 차량 선택 버튼, 테마(라이트/다크) 적용. 각 탭의 내용은 ui/&lt;탭&gt;/*Fragment.java 에 있습니다.
- * 알림을 눌러 열리면 해당 차량의 관리 탭이나 주행거리 입력 창으로 바로 갑니다 ({@link #openIntent}).
+ * 알림·앱 바로가기·홈 화면 위젯으로 열리면 해당 차량의 관리 탭이나 입력 창으로 바로 갑니다 ({@link #openIntent}).
+ * 앱 바로가기 목록은 res/xml/shortcuts.xml, 위젯은 widget/CarWidget.
  */
 public class MainActivity extends AppCompatActivity {
     private static final String EXTRA_VEHICLE_ID = "vehicleId";
     private static final String EXTRA_OPEN = "open";
-    /** 알림에서 열 화면: 관리 탭 / 주행거리 기록 창. */
+    /** 알림·바로가기·위젯에서 열 화면: 관리 탭 / 주행거리·주유·정비 입력 창. 바로가기(shortcuts.xml)의 extra 값과 같아야 합니다. */
     public static final String OPEN_CARE = "care";
     public static final String OPEN_ODOMETER = "odometer";
+    public static final String OPEN_FUEL = "fuel";
+    public static final String OPEN_MAINTENANCE = "maintenance";
 
     private ActivityMainBinding binding;
     private GarageViewModel viewModel;
@@ -46,8 +49,8 @@ public class MainActivity extends AppCompatActivity {
     @Nullable private String pendingVehicleId;
     @Nullable private String pendingOpen;
 
-    /** 알림을 눌렀을 때 열 Intent. */
-    public static Intent openIntent(Context context, String vehicleId, String open) {
+    /** 알림·위젯을 눌렀을 때 열 Intent. vehicleId가 null이면 지금 선택된 차량. */
+    public static Intent openIntent(Context context, @Nullable String vehicleId, String open) {
         return new Intent(context, MainActivity.class)
                 .putExtra(EXTRA_VEHICLE_ID, vehicleId)
                 .putExtra(EXTRA_OPEN, open)
@@ -94,7 +97,7 @@ public class MainActivity extends AppCompatActivity {
         pendingOpen = intent.getStringExtra(EXTRA_OPEN);
     }
 
-    /** 알림 요청 처리: 다른 차량이면 먼저 그 차량으로 바꾸고, 바뀐 데이터가 오면 화면을 엽니다. */
+    /** 알림·바로가기·위젯 요청 처리: 다른 차량이면 먼저 그 차량으로 바꾸고, 바뀐 데이터가 오면 화면을 엽니다. */
     private void handleOpenRequest(GarageSnapshot garage) {
         if (pendingOpen == null) return;
         if (pendingVehicleId != null && !pendingVehicleId.equals(garage.vehicle.id)) {
@@ -110,14 +113,24 @@ public class MainActivity extends AppCompatActivity {
         String open = pendingOpen;
         pendingOpen = null;
         pendingVehicleId = null;
-        if (OPEN_ODOMETER.equals(open)) {
+        RecordType editor = editorFor(open);
+        if (editor != null) {
             showTab(R.id.tab_home);
             binding.navigation.getMenu().findItem(R.id.tab_home).setChecked(true);
-            RecordEditorDialog.open(getSupportFragmentManager(), RecordType.ODOMETER, null);
-        } else {
+            RecordEditorDialog.open(getSupportFragmentManager(), editor, null);
+        } else if (OPEN_CARE.equals(open)) {
             showTab(R.id.tab_care);
             binding.navigation.getMenu().findItem(R.id.tab_care).setChecked(true);
         }
+    }
+
+    /** 바로 띄울 입력 창. 입력 창이 아니면 null. */
+    @Nullable
+    private static RecordType editorFor(String open) {
+        if (OPEN_ODOMETER.equals(open)) return RecordType.ODOMETER;
+        if (OPEN_FUEL.equals(open)) return RecordType.FUEL;
+        if (OPEN_MAINTENANCE.equals(open)) return RecordType.MAINTENANCE;
+        return null;
     }
 
     /** 하단 탭 id → 화면. 탭을 추가하면 menu/bottom_navigation.xml과 여기를 함께 고치세요. */
@@ -142,6 +155,8 @@ public class MainActivity extends AppCompatActivity {
 
     /** 등록된 차량이 없을 때: 탭 메뉴를 숨기고 차량 등록 화면만 보여줍니다. */
     private void showOnboarding() {
+        pendingOpen = null; // 바로가기로 열었어도 차량 등록이 먼저
+        pendingVehicleId = null;
         Ui.visible(binding.loading, false);
         setMainChromeVisible(false);
         if (!(currentScreen() instanceof OnboardingFragment)) {

@@ -1,0 +1,10 @@
+<!-- 위젯의 주유·정비·주행거리 버튼 -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/widget_pressed">
+    <item>
+        <shape>
+            <solid android:color="@color/accent_container" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</ripple>

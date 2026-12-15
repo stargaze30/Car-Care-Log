@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    앱 아이콘을 길게 누르면 나오는 바로가기 (9단계).
+    누르면 MainActivity가 열리고 extra "open" 값에 맞는 입력창을 바로 띄웁니다 (MainActivity.handleOpenRequest).
+    targetPackage는 applicationId와 같아야 합니다 (app/build.gradle.kts).
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_fuel"
+        android:icon="@drawable/shortcut_fuel"
+        android:shortcutShortLabel="@string/shortcut_fuel"
+        android:shortcutLongLabel="@string/shortcut_fuel_long">
+        <intent
+            android:action="com.carcare.nativeapp.OPEN"
+            android:targetPackage="com.carcare.nativeapp"
+            android:targetClass="com.carcare.nativeapp.ui.MainActivity">
+            <extra android:name="open" android:value="fuel" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_maintenance"
+        android:icon="@drawable/shortcut_build"
+        android:shortcutShortLabel="@string/shortcut_maintenance"
+        android:shortcutLongLabel="@string/shortcut_maintenance_long">
+        <intent
+            android:action="com.carcare.nativeapp.OPEN"
+            android:targetPackage="com.carcare.nativeapp"
+            android:targetClass="com.carcare.nativeapp.ui.MainActivity">
+            <extra android:name="open" android:value="maintenance" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="record_odometer"
+        android:icon="@drawable/shortcut_speed"
+        android:shortcutShortLabel="@string/shortcut_odometer"
+        android:shortcutLongLabel="@string/shortcut_odometer_long">
+        <intent
+            android:action="com.carcare.nativeapp.OPEN"
+            android:targetPackage="com.carcare.nativeapp"
+            android:targetClass="com.carcare.nativeapp.ui.MainActivity">
+            <extra android:name="open" android:value="odometer" />
+        </intent>
+    </shortcut>
+</shortcuts>

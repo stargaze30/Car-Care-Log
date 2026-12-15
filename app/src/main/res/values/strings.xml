@@ -1,0 +1,13 @@
+<resources>
+    <!--
+        이 앱의 화면 글자는 대부분 레이아웃·코드에 바로 적혀 있습니다.
+        바로가기 이름처럼 XML 속성이 문자열 리소스만 받는 곳만 여기에 둡니다.
+    -->
+    <string name="shortcut_fuel">주유 기록</string>
+    <string name="shortcut_fuel_long">주유 기록 추가</string>
+    <string name="shortcut_maintenance">정비 기록</string>
+    <string name="shortcut_maintenance_long">정비 기록 추가</string>
+    <string name="shortcut_odometer">주행거리</string>
+    <string name="shortcut_odometer_long">주행거리 기록</string>
+    <string name="widget_description">현재 주행거리와 다음 교체 항목을 보여 주고, 주유·정비·주행거리를 바로 기록할 수 있어요.</string>
+</resources>

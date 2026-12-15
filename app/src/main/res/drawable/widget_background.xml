@@ -1,0 +1,5 @@
+<!-- 홈 화면 위젯 바탕. 색은 휴대폰의 라이트/다크 설정을 따릅니다 (values-night/colors.xml). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/surface" />
+    <corners android:radius="@dimen/widget_corner" />
+</shape>

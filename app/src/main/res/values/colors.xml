@@ -26,4 +26,9 @@
     <color name="status_overdue_bar">#D03B3B</color>
     <!-- 입력칸 제목의 "필수" 표시 -->
     <color name="required">#E5484D</color>
+    <!-- 바로가기 아이콘 (res/xml/shortcuts.xml) -->
+    <color name="shortcut_background">#E7E7EA</color>
+    <color name="shortcut_icon">#1C1C1E</color>
+    <!-- 홈 화면 위젯 버튼을 누를 때 -->
+    <color name="widget_pressed">#1F000000</color>
 </resources>

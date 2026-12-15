@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    홈 화면 위젯 설정. 기본 4×2칸, 가로·세로 크기 조절 가능.
+    자동 갱신 주기(updatePeriodMillis)는 쓰지 않고, 기록을 저장할 때·매일 알림 확인 때 앱이 직접 갱신합니다 (CarWidget.update).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_car"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="200dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/widget_car"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />
