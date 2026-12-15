@@ -14,6 +14,7 @@ import com.carcare.nativeapp.databinding.ItemRecordBinding;
 import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.CostComparison;
 import com.carcare.nativeapp.domain.MaintenanceItems;
+import com.carcare.nativeapp.domain.Places;
 import com.carcare.nativeapp.domain.RecordType;
 import java.util.List;
 
@@ -66,6 +67,13 @@ public final class RecordCards {
         bindChips(b, e, allEntries, attachments, context);
         Ui.textOrHide(b.place, e.place.equals(heading(e)) ? "" : e.place); // 메모는 장소가 곧 제목
         Ui.textOrHide(b.address, e.address);
+        // 지도: 주소나 위치가 있거나, 주유·정비·튜닝의 장소명(가게 이름)이 있을 때
+        boolean placeIsShop = type.hasCost() && !e.place.isEmpty();
+        String mapUri = type.hasLocation()
+                && (!e.address.isEmpty() || Places.coordinates(e.extraJson) != null || placeIsShop)
+                ? Places.mapUri(e) : "";
+        Ui.visible(b.openMap, !mapUri.isEmpty());
+        b.openMap.setOnClickListener(v -> MapLink.open(context, mapUri));
         Ui.textOrHide(b.memo, e.text);
     }
 

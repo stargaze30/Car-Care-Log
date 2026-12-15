@@ -119,6 +119,13 @@
             <EditText android:id="@+id/place" style="@style/Field" android:contentDescription="장소명" android:inputType="textPostalAddress" android:maxLength="200" />
             <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주소 · 선택" />
             <EditText android:id="@+id/address" style="@style/Field" android:contentDescription="주소" android:inputType="textPostalAddress" android:maxLength="500" />
+            <!-- 현재 위치로 주소 채우기(버튼 누를 때 한 번) · 휴대폰 지도 앱으로 보기 -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
+                <com.google.android.material.button.MaterialButton android:id="@+id/useCurrentLocation" style="@style/Button.Link.Icon" android:text="현재 위치로 채우기" app:icon="@drawable/ic_my_location" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/openMap" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="지도에서 보기" app:icon="@drawable/ic_map" />
+            </LinearLayout>
+            <!-- "현재 위치를 찾는 중…" / "현재 위치의 주소를 채웠어요." -->
+            <TextView android:id="@+id/locationStatus" style="@style/Text.Caption" android:visibility="gone" />
         </LinearLayout>
 
         <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/memoLabel" style="@style/Label" android:text="메모 · 선택" />

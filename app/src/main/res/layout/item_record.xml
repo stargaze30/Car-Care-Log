@@ -59,6 +59,15 @@
 
     <TextView android:id="@+id/place" style="@style/Text.Body" android:paddingTop="8dp" android:paddingBottom="0dp" />
     <TextView android:id="@+id/address" style="@style/Text.Caption" android:paddingTop="0dp" android:paddingBottom="0dp" />
+    <!-- 주소·좌표(또는 정비소 이름)가 있으면 휴대폰 지도 앱으로 열기 -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/openMap"
+        style="@style/Button.Link.Icon"
+        android:layout_gravity="start"
+        android:layout_marginTop="6dp"
+        android:text="지도"
+        android:visibility="gone"
+        app:icon="@drawable/ic_map" />
     <TextView
         android:id="@+id/memo"
         style="@style/Text.Body"

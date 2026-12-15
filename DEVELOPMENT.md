@@ -19,6 +19,7 @@ app/src/main/java/com/carcare/nativeapp/
 │   ├── Reminders.java           알림을 보낼지 정하는 규칙 (교체 알림·주행거리 알림)
 │   ├── SymptomReport.java       증상 리포트에 들어갈 내용 (표·사진·녹음·참고 이력)
 │   ├── ReceiptParser.java       영수증 글자 → 날짜·비용·정비소·항목·오일 정보 (규칙, ReceiptParserTest)
+│   ├── Places.java              기록 좌표(extraJson의 locationLat/Lng, 웹 버전과 같은 키)·geo: 지도 주소·주소 다듬기
 │   └── VehicleStats.java        주행거리·연비·지출 통계
 ├── data/                        ★ 저장
 │   ├── entity/                  Room 테이블 (Vehicle, Entry, Rule, Preferences)
@@ -37,7 +38,8 @@ app/src/main/java/com/carcare/nativeapp/
 └── ui/                          ★ 화면
     ├── MainActivity.java        하단 탭 전환, 테마만 담당
     ├── GarageViewModel.java     화면들이 공유하는 상태 + 저장 작업 목록
-    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents), View 도우미
+    ├── common/                  공용: 탭 부모 클래스, 카드, 숫자 표시, 날짜 선택(DateFields), 캘린더 일정(CalendarEvents),
+    │                            현재 위치→주소(CurrentPlace: LocationManager+Geocoder), 지도 앱 열기(MapLink), View 도우미
     ├── onboarding/              첫 실행 차량 등록 (차량이 하나도 없을 때만)
     ├── attach/                  사진·녹음·영수증: CameraActivity(CameraX), AttachmentEditor(증상 칸), ReceiptFiller(영수증으로 채우기),
     │                            ReceiptReader(ML Kit 한국어 글자 인식), Photos, AudioRecorder/Player

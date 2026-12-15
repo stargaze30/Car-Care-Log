@@ -33,6 +33,7 @@ import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.CostComparison;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.MaintenanceItems;
+import com.carcare.nativeapp.domain.Places;
 import com.carcare.nativeapp.domain.ReceiptParser;
 import com.carcare.nativeapp.domain.RecordType;
 import com.carcare.nativeapp.domain.Reminders;
@@ -44,8 +45,10 @@ import com.carcare.nativeapp.ui.attach.AttachmentEditor;
 import com.carcare.nativeapp.ui.attach.CameraActivity;
 import com.carcare.nativeapp.ui.attach.ReceiptFiller;
 import com.carcare.nativeapp.ui.common.CalendarEvents;
+import com.carcare.nativeapp.ui.common.CurrentPlace;
 import com.carcare.nativeapp.ui.common.DateFields;
 import com.carcare.nativeapp.ui.common.Format;
+import com.carcare.nativeapp.ui.common.MapLink;
 import com.carcare.nativeapp.ui.common.Ui;
 import com.carcare.nativeapp.ui.report.ReportDialog;
 
@@ -75,6 +78,9 @@ public class RecordEditorDialog extends EditorDialog {
     /** 화면 회전 전 입력 중이던 첨부 목록. */
     @Nullable private Bundle restoredState;
     private boolean saved;
+    /** "현재 위치로 채우기"로 받은 좌표와 그때 채운 주소. 주소를 직접 바꾸면 좌표는 저장하지 않음. */
+    @Nullable private Places.LatLng pickedAt;
+    @Nullable private String pickedAddress;
     /** 정비 "상세 정보 입력"이 펼쳐져 있는지. */
     private boolean detailsOpen;
     /** "저장하고 증상 리포트 만들기"를 눌렀는지. */
@@ -94,6 +100,12 @@ public class RecordEditorDialog extends EditorDialog {
                 if (uri == null) return;
                 if (receipt != null) receipt.onPhotoPicked(uri);
                 else if (attachments != null) attachments.onPhotoPicked(uri);
+            });
+    /** 위치 권한 (정확한 위치를 거절하고 대략적인 위치만 허용해도 됨). */
+    private final ActivityResultLauncher<String[]> locationPermission = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+                if (granted.containsValue(Boolean.TRUE)) findCurrentLocation();
+                else Toast.makeText(requireContext(), "위치 권한이 있어야 현재 위치를 채울 수 있어요.", Toast.LENGTH_LONG).show();
             });
     private final ActivityResultLauncher<String> micPermission = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), granted -> {
@@ -207,6 +219,15 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.addToCalendar, type == RecordType.MAINTENANCE || type == RecordType.TUNING);
         setUpAttachments();
         setUpReceipt();
+        if (type.hasLocation()) {
+            form.useCurrentLocation.setOnClickListener(v -> {
+                if (hasLocationPermission()) findCurrentLocation();
+                else locationPermission.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION});
+            });
+            form.openMap.setOnClickListener(v -> MapLink.open(requireContext(),
+                    Places.mapUri(currentCoordinates(), Ui.text(form.address), Ui.text(form.place))));
+        }
 
         form.placeLabel.setText(fuel ? "주유소명 · 선택" : type.hasItem() ? "정비소 / 장소명 · 선택" : "장소명 · 선택");
         form.memoLabel.setText(type.requiresText() ? "내용 · 필수" : "메모 · 선택");
@@ -270,6 +291,44 @@ public class RecordEditorDialog extends EditorDialog {
         hint.append(" 뒤에 교체할 때가 돼요.");
         if (rule.intervalKm != null) hint.append(" 거리는 주행 패턴으로 날짜를 예상해서 알려줘요.");
         form.reminderHint.setText(hint);
+    }
+
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED
+                || ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_COARSE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** 지금 위치를 한 번 받아 주소 칸을 채웁니다. 좌표는 저장할 때 기록에 같이 넣습니다(지도에서 보기용). */
+    private void findCurrentLocation() {
+        form.useCurrentLocation.setEnabled(false);
+        Ui.textOrHide(form.locationStatus, "현재 위치를 찾는 중…");
+        CurrentPlace.find(requireContext(), result -> {
+            if (!isAdded()) return;
+            form.useCurrentLocation.setEnabled(true);
+            pickedAt = result.at;
+            if (!result.address.isEmpty()) form.address.setText(result.address);
+            pickedAddress = Ui.text(form.address);
+            form.locationStatus.setText(result.address.isEmpty()
+                    ? "주소는 찾지 못했지만 위치는 저장돼서 지도에서 볼 수 있어요."
+                    : "현재 위치의 주소를 채웠어요. " + (type == RecordType.FUEL ? "주유소" : "장소") + " 이름은 직접 적어 주세요.");
+        }, message -> {
+            if (!isAdded()) return;
+            form.useCurrentLocation.setEnabled(true);
+            form.locationStatus.setText(message);
+        });
+    }
+
+    /** 저장·지도에 쓸 좌표: 주소를 그대로 두었을 때만 (직접 다른 주소를 적으면 좌표는 버림). */
+    @Nullable
+    private Places.LatLng currentCoordinates() {
+        String address = Ui.text(form.address);
+        if (pickedAt != null && address.equals(pickedAddress)) return pickedAt;
+        if (pickedAt == null && previous != null && address.equals(previous.address)) {
+            return Places.coordinates(previous.extraJson);
+        }
+        return null;
     }
 
     /** 정비 기록이면 "영수증으로 채우기" 칸을 만듭니다. */
@@ -499,6 +558,8 @@ public class RecordEditorDialog extends EditorDialog {
             e.extraJson = previous.extraJson;
             e.maintenanceId = previous.maintenanceId;
         }
+        // 현재 위치로 채운 좌표 (지도에서 보기). 주소를 바꿨으면 예전 좌표도 뺌
+        if (type.hasLocation()) e.extraJson = Places.withCoordinates(e.extraJson, currentCoordinates());
 
         Validation.entry(e);
         savedEntry = e;
