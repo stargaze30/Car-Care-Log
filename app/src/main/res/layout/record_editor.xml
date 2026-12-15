@@ -42,6 +42,8 @@
             </LinearLayout>
             <!-- "영수증을 읽는 중…" / "영수증에서 읽음: 날짜 · 비용 · 정비소 — 맞는지 확인해 주세요." -->
             <TextView android:id="@+id/receiptStatus" style="@style/Text.Caption" android:layout_marginTop="6dp" android:textColor="@color/ink" android:visibility="gone" />
+            <!-- 영수증에 있는 금액 후보: 누르면 비용 칸에 들어감 (ReceiptFiller.showCostChoices) -->
+            <com.google.android.material.chip.ChipGroup android:id="@+id/receiptAmounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="6dp" />
         </LinearLayout>
 
         <!-- 누르면 달력이 열립니다 (DateFields) -->
@@ -119,10 +121,10 @@
             <EditText android:id="@+id/place" style="@style/Field" android:contentDescription="장소명" android:inputType="textPostalAddress" android:maxLength="200" />
             <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주소 · 선택" />
             <EditText android:id="@+id/address" style="@style/Field" android:contentDescription="주소" android:inputType="textPostalAddress" android:maxLength="500" />
-            <!-- 현재 위치로 주소 채우기(버튼 누를 때 한 번) · 휴대폰 지도 앱으로 보기 -->
+            <!-- 현재 위치로 주소 채우기(주유만, 버튼 누를 때 한 번) · 휴대폰 지도 앱으로 보기 -->
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:orientation="horizontal">
-                <com.google.android.material.button.MaterialButton android:id="@+id/useCurrentLocation" style="@style/Button.Link.Icon" android:text="현재 위치로 채우기" app:icon="@drawable/ic_my_location" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/openMap" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="지도에서 보기" app:icon="@drawable/ic_map" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/useCurrentLocation" style="@style/Button.Link.Icon" android:layout_marginEnd="8dp" android:text="현재 위치로 채우기" app:icon="@drawable/ic_my_location" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/openMap" style="@style/Button.Link.Icon" android:text="지도에서 보기" app:icon="@drawable/ic_map" />
             </LinearLayout>
             <!-- "현재 위치를 찾는 중…" / "현재 위치의 주소를 채웠어요." -->
             <TextView android:id="@+id/locationStatus" style="@style/Text.Caption" android:visibility="gone" />

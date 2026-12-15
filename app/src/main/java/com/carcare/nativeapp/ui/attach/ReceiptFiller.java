@@ -14,6 +14,7 @@ import com.carcare.nativeapp.databinding.DialogPhotoBinding;
 import com.carcare.nativeapp.databinding.RecordEditorBinding;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.ReceiptParser;
+import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.Ui;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.File;
@@ -30,6 +31,7 @@ import java.util.List;
  *   <li>ML Kit로 글자를 읽고(ReceiptReader) 칸을 골라(ReceiptParser) Host.apply로 입력 칸에 채움</li>
  *   <li>"영수증에서 읽음: 날짜 · 비용 …" 안내 → 사용자가 확인하고 저장하면 영수증 사진도 기록에 붙음</li>
  * </ol>
+ * 금액은 글자 인식이 가장 자주 틀리는 칸이라, 영수증에 있는 금액들을 버튼으로 보여 줘 눌러서 고를 수 있게 합니다.
  * 기록 하나에 영수증은 한 장: 새로 찍으면 바뀝니다.
  */
 public class ReceiptFiller {
@@ -44,6 +46,9 @@ public class ReceiptFiller {
 
         /** 읽은 값을 입력 칸에 채우기. */
         void apply(ReceiptParser.Result result);
+
+        /** 사용자가 고른 금액을 비용 칸에 넣기. */
+        void applyCost(long cost);
     }
 
     private static final String STATE = "receipt.state";
@@ -74,6 +79,7 @@ public class ReceiptFiller {
         form.removeReceipt.setOnClickListener(v -> {
             replace(null);
             Ui.visible(form.receiptStatus, false);
+            showCostChoices(new ArrayList<>());
         });
         form.receiptThumb.setOnClickListener(v -> showLarge());
         render();
@@ -106,15 +112,46 @@ public class ReceiptFiller {
     private void read() {
         if (receipt == null) return;
         status("영수증을 읽는 중…");
+        showCostChoices(new ArrayList<>());
         ReceiptReader.read(file(receipt), lines -> {
             ReceiptParser.Result result = ReceiptParser.parse(lines, host.knownItems(), LocalDate.now());
-            if (result.isEmpty()) {
+            if (result.isEmpty() && result.costChoices.isEmpty()) {
                 status("글자를 찾지 못했어요. 밝은 곳에서 영수증 전체가 보이게 다시 찍어 주세요.");
                 return;
             }
             host.apply(result);
-            status("영수증에서 읽음: " + String.join(" · ", result.foundLabels()) + "\n맞는지 확인하고 저장해 주세요.");
+            status(statusText(result));
+            showCostChoices(result.costChoices);
         }, this::status);
+    }
+
+    /** 예: "영수증에서 읽음: 날짜 · 항목 · 정비소\n비용은 확실하지 않아 비워 뒀어요. 아래 금액을 누르거나 직접 적어 주세요." */
+    static String statusText(ReceiptParser.Result r) {
+        StringBuilder text = new StringBuilder();
+        if (!r.foundLabels().isEmpty()) text.append("영수증에서 읽음: ").append(String.join(" · ", r.foundLabels())).append('\n');
+        if (r.cost > 0) {
+            text.append("비용은 결제금액·합계 줄에서 읽었어요.");
+            if (r.costChoices.size() > 1) text.append(" 다르면 아래 금액을 눌러 바꿔 주세요.");
+            text.append('\n');
+        } else if (!r.costChoices.isEmpty()) {
+            text.append("비용은 확실하지 않아 비워 뒀어요. 아래 금액을 누르거나 직접 적어 주세요.\n");
+        }
+        return text.append("맞는지 확인하고 저장해 주세요.").toString();
+    }
+
+    /** 금액 버튼들. 누르면 비용 칸에 들어갑니다. */
+    private void showCostChoices(List<Long> choices) {
+        form.receiptAmounts.removeAllViews();
+        Ui.visible(form.receiptAmounts, !choices.isEmpty());
+        LayoutInflater inflater = LayoutInflater.from(context);
+        for (long amount : choices) {
+            com.google.android.material.button.MaterialButton button = (com.google.android.material.button.MaterialButton)
+                    inflater.inflate(com.carcare.nativeapp.R.layout.item_amount_choice, form.receiptAmounts, false);
+            button.setText(Format.money(amount));
+            button.setContentDescription("비용에 " + Format.money(amount) + " 넣기");
+            button.setOnClickListener(v -> host.applyCost(amount));
+            form.receiptAmounts.addView(button);
+        }
     }
 
     private static Attachment newReceipt(String fileName) {

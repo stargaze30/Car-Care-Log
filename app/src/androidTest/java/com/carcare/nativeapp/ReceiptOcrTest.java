@@ -30,6 +30,13 @@ public class ReceiptOcrTest {
 
     /** 흰 바탕에 검은 글씨로 그린 가상의 정비 영수증. 오른쪽 금액은 따로 그려 실제 영수증처럼 두 덩어리가 됨. */
     private static Bitmap receipt() {
+        return receipt(0);
+    }
+
+    /**
+     * @param tilt 휴대폰을 비스듬히 들고 찍은 것처럼 기울이는 각도(도). 기울면 왼쪽 "합계"와 오른쪽 금액의 높이가 달라짐.
+     */
+    private static Bitmap receipt(float tilt) {
         String[][] rows = {
                 {"한빛모터스 정비", ""},
                 {"사업자번호 123-45-67890", ""},
@@ -40,9 +47,11 @@ public class ReceiptOcrTest {
                 {"부가세", "8,454"},
                 {"합계", "93,000"},
         };
-        Bitmap bitmap = Bitmap.createBitmap(1000, 90 + rows.length * 90, Bitmap.Config.ARGB_8888);
+        Bitmap bitmap = Bitmap.createBitmap(1000, 90 + rows.length * 90 + 160, Bitmap.Config.ARGB_8888);
         bitmap.eraseColor(Color.WHITE);
         Canvas canvas = new Canvas(bitmap);
+        canvas.translate(0, 80);
+        canvas.rotate(tilt, 500, bitmap.getHeight() / 2f);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setColor(Color.BLACK);
         paint.setTextSize(42);
@@ -56,9 +65,22 @@ public class ReceiptOcrTest {
 
     @Test
     public void readsReceiptImage_andFillsFields() throws Exception {
+        readsAndFills(0);
+    }
+
+    /** 기울어진 사진에서도 "합계"와 그 줄 금액을 한 줄로 이어 붙여야 엉뚱한 금액을 고르지 않음. */
+    @Test
+    public void tiltedReceipt_stillPairsTotalWithItsAmount() throws Exception {
+        readsAndFills(4);
+        readsAndFills(-4);
+        readsAndFills(8);
+        readsAndFills(-8);
+    }
+
+    private void readsAndFills(float tilt) throws Exception {
         TextRecognizer recognizer = ReceiptReader.recognizer();
         try {
-            Text text = Tasks.await(ReceiptReader.recognize(recognizer, receipt()), 30, TimeUnit.SECONDS);
+            Text text = Tasks.await(ReceiptReader.recognize(recognizer, receipt(tilt)), 30, TimeUnit.SECONDS);
             List<String> lines = ReceiptReader.lines(text);
             assertTrue("읽은 줄: " + lines, lines.size() >= 6);
 

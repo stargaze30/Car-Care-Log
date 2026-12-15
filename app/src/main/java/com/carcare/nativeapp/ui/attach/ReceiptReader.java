@@ -20,6 +20,8 @@ import java.util.function.Consumer;
  *
  * <p>영수증은 "합계 ········ 105,000"처럼 한 줄이 왼쪽·오른쪽 두 덩어리로 읽히는 경우가 많아,
  * 높이가 같은 덩어리들을 한 줄로 이어 붙여서 돌려줍니다.
+ * 사진이 비스듬하면 오른쪽 금액이 왼쪽 글자보다 위·아래로 밀리므로, 글자들의 기울기(ML Kit의 줄 각도)만큼
+ * 높이를 바로잡은 뒤 비교합니다. 이걸 안 하면 "합계"와 그 금액이 다른 줄로 갈라져 엉뚱한 금액을 고르게 됩니다.
  */
 public final class ReceiptReader {
     private ReceiptReader() {}
@@ -54,13 +56,13 @@ public final class ReceiptReader {
                 if (line.getBoundingBox() != null) all.add(line);
             }
         }
-        all.sort((a, b) -> Integer.compare(a.getBoundingBox().centerY(), b.getBoundingBox().centerY()));
+        double slope = Math.tan(Math.toRadians(medianAngle(all)));
+        all.sort((a, b) -> Double.compare(levelY(a, slope), levelY(b, slope)));
 
         List<List<Text.Line>> rows = new ArrayList<>();
         for (Text.Line line : all) {
-            Rect box = line.getBoundingBox();
             List<Text.Line> last = rows.isEmpty() ? null : rows.get(rows.size() - 1);
-            if (last != null && sameRow(last.get(0).getBoundingBox(), box)) last.add(line);
+            if (last != null && sameRow(last.get(0), line, slope)) last.add(line);
             else {
                 List<Text.Line> row = new ArrayList<>();
                 row.add(line);
@@ -80,9 +82,32 @@ public final class ReceiptReader {
         return result;
     }
 
-    /** 세로 가운데가 글자 높이의 절반 안쪽이면 같은 줄. */
-    private static boolean sameRow(Rect a, Rect b) {
-        int height = Math.max(1, Math.min(a.height(), b.height()));
-        return Math.abs(a.centerY() - b.centerY()) < height / 2;
+    /** 기울기를 바로잡은 세로 가운데가 글자 높이의 절반 안쪽이면 같은 줄. */
+    private static boolean sameRow(Text.Line a, Text.Line b, double slope) {
+        int height = Math.max(1, Math.min(textHeight(a), textHeight(b)));
+        return Math.abs(levelY(a, slope) - levelY(b, slope)) < height / 2.0;
+    }
+
+    /** 사진 왼쪽 끝(x = 0)으로 옮겼을 때의 세로 위치: 같은 줄의 글자는 기울어 있어도 같은 값이 됩니다. */
+    private static double levelY(Text.Line line, double slope) {
+        Rect box = line.getBoundingBox();
+        return box.centerY() - box.centerX() * slope;
+    }
+
+    /** 기울어진 줄은 상자가 위아래로 커지므로, 네 꼭짓점으로 실제 글자 높이를 구합니다. */
+    private static int textHeight(Text.Line line) {
+        android.graphics.Point[] p = line.getCornerPoints();
+        if (p == null || p.length < 4) return line.getBoundingBox().height();
+        return (int) Math.round(Math.hypot(p[3].x - p[0].x, p[3].y - p[0].y)); // 왼쪽 위 → 왼쪽 아래
+    }
+
+    /** 글자 줄들의 기울기(도, 시계 방향 +). 한두 줄이 이상해도 흔들리지 않게 가운데 값. */
+    private static float medianAngle(List<Text.Line> lines) {
+        if (lines.isEmpty()) return 0;
+        List<Float> angles = new ArrayList<>();
+        for (Text.Line line : lines) angles.add(line.getAngle());
+        java.util.Collections.sort(angles);
+        float median = angles.get(angles.size() / 2);
+        return Math.abs(median) > 30 ? 0 : median; // 옆으로 누운 사진은 바로잡지 않음
     }
 }

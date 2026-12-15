@@ -1,6 +1,7 @@
 package com.carcare.nativeapp.domain;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import java.time.LocalDate;
@@ -60,7 +61,7 @@ public class ReceiptParserTest {
     }
 
     @Test
-    public void tireRotation_isNotTire_andCustomItemMatches_andFallbackToLargestAmount() {
+    public void tireRotation_isNotTire_andCustomItemMatches_andNoTotalKeyword_leavesCostEmpty() {
         List<String> lines = Arrays.asList(
                 "바른타이어 역삼점",
                 "2026년 9월 2일",
@@ -70,9 +71,42 @@ public class ReceiptParserTest {
         ReceiptParser.Result r = ReceiptParser.parse(lines, ITEMS, TODAY);
         assertEquals("2026-09-02", r.date);
         assertEquals(Arrays.asList("타이어 위치교환", "워셔액"), r.items);
-        assertEquals(35_000, r.cost); // "합계" 글자가 없으면 가장 큰 금액
+        assertEquals(0, r.cost); // "합계" 글자가 없으면 비워 두고
+        assertEquals(Arrays.asList(35_000L, 30_000L, 5_000L), r.costChoices); // 눌러서 고를 후보만
         assertEquals("바른타이어 역삼점", r.shop);
         assertTrue(r.oilViscosity.isEmpty() && r.oilLiters == 0);
+    }
+
+    @Test
+    public void cost_ignoresCardPlateAndPartNumbers_withoutTotalKeyword() {
+        // 예전에는 "합계"가 없으면 가장 큰 숫자를 골라 카드번호·부품번호·차량번호 조각이 비용에 들어갔음
+        List<String> lines = Arrays.asList(
+                "가람카센터",
+                "2026-12-12 10:31",
+                "차량번호 12가 3456",
+                "카드 9411-****-****-1234",
+                "에어컨필터 97133-F2000 25,000",
+                "공임 10,000원",
+                "승인 74120395");
+        ReceiptParser.Result r = ReceiptParser.parse(lines, ITEMS, TODAY);
+        assertEquals(0, r.cost);
+        assertFalse(r.foundLabels().contains("비용"));
+        assertEquals(Arrays.asList(25_000L, 10_000L), r.costChoices);
+    }
+
+    @Test
+    public void totalOnNextLine_onlyWhenThatLineIsJustAnAmount() {
+        assertEquals(93_000, ReceiptParser.parse(Arrays.asList("합 계", "93,000원", "감사합니다"), ITEMS, TODAY).cost);
+        // 다음 줄이 다른 내용이면 그 숫자를 가져오지 않음
+        assertEquals(0, ReceiptParser.parse(Arrays.asList("합계", "엔진오일 68,000"), ITEMS, TODAY).cost);
+    }
+
+    @Test
+    public void costChoices_putFoundTotalFirst() {
+        List<String> lines = Arrays.asList("엔진오일 68,000", "와이퍼 25,000", "부가세 8,454", "결제금액 93,000");
+        ReceiptParser.Result r = ReceiptParser.parse(lines, ITEMS, TODAY);
+        assertEquals(93_000, r.cost);
+        assertEquals(Arrays.asList(93_000L, 68_000L, 25_000L), r.costChoices); // 부가세는 후보에서도 뺌
     }
 
     @Test

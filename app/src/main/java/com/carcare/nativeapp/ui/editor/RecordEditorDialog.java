@@ -219,6 +219,9 @@ public class RecordEditorDialog extends EditorDialog {
         Ui.visible(form.addToCalendar, type == RecordType.MAINTENANCE || type == RecordType.TUNING);
         setUpAttachments();
         setUpReceipt();
+        // "현재 위치로 채우기"는 주유만: 주유는 주유소에서 바로 적는 경우가 많지만,
+        // 정비·튜닝·메모는 집에 와서 적는 경우가 많아 현재 위치가 맞지 않음 (사용자 피드백)
+        Ui.visible(form.useCurrentLocation, fuel);
         if (type.hasLocation()) {
             form.useCurrentLocation.setOnClickListener(v -> {
                 if (hasLocationPermission()) findCurrentLocation();
@@ -363,7 +366,20 @@ public class RecordEditorDialog extends EditorDialog {
             public void apply(ReceiptParser.Result r) {
                 applyReceipt(r);
             }
+
+            @Override
+            public void applyCost(long cost) {
+                setReceiptCost(cost);
+            }
         }, existing, restoredState);
+    }
+
+    /** 영수증으로 채운 비용 글자. 사용자가 직접 적은 비용과 구분해, 다른 영수증으로 바꿀 때 지울지 정합니다. */
+    @Nullable private String receiptCost;
+
+    private void setReceiptCost(long cost) {
+        receiptCost = Long.toString(cost);
+        form.cost.setText(receiptCost); // 비용 비교는 글자 변경 리스너가 다시 계산
     }
 
     /** 영수증에서 읽은 값을 칸에 채웁니다 (못 찾은 칸은 그대로). */
@@ -375,7 +391,8 @@ public class RecordEditorDialog extends EditorDialog {
             if (index >= 0) form.itemChoice.setSelection(index);
             updateItemDetails();
         }
-        if (r.cost > 0) form.cost.setText(Long.toString(r.cost));
+        if (r.cost > 0) setReceiptCost(r.cost);
+        else if (receiptCost != null && receiptCost.equals(Ui.text(form.cost))) form.cost.setText(""); // 앞 영수증 금액이 남지 않게
         if (!r.shop.isEmpty()) form.place.setText(r.shop);
         boolean oil = MaintenanceItems.ENGINE_OIL.equals(selectedMaintenanceItem());
         boolean details = false;

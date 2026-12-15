@@ -16,9 +16,15 @@ import java.util.regex.Pattern;
  * <p>찾는 것: 날짜, 총 결제금액, 정비소 이름, 정비 항목(앱의 항목 목록과 단어 맞추기),
  * 엔진오일 점도·규격·주입량, 부품번호, 주행거리. 못 찾은 칸은 비워 두고, 사용자가 확인한 뒤 저장합니다.
  * 항목이 여러 개여도 금액은 영수증 총액 하나만 씁니다(항목별로 나누지 않음).
+ *
+ * <p>금액은 틀리게 채우는 것보다 비워 두는 편이 낫기 때문에, "결제금액·합계" 같은 글자가 붙은 숫자만 비용으로 씁니다.
+ * 그런 줄이 없으면 비용은 비워 두고, 영수증에서 돈처럼 보이는 숫자들을 {@link Result#costChoices}로 돌려줘
+ * 사용자가 눌러서 고르게 합니다.
  */
 public final class ReceiptParser {
     private ReceiptParser() {}
+
+    public static final int MAX_COST_CHOICES = 4;
 
     /** 영수증에서 읽은 값. 못 찾은 칸은 빈 문자열 또는 0. */
     public static final class Result {
@@ -33,6 +39,11 @@ public final class ReceiptParser {
         public double oilLiters;
         public String partNumber = "";
         public double odometerKm;
+        /**
+         * 비용 후보 (화면에서 눌러 고르는 버튼). 비용을 찾았으면 그 금액이 맨 앞, 나머지는 큰 금액부터, 최대 {@link #MAX_COST_CHOICES}개.
+         * 쉼표가 있거나 "원"이 붙은 1,000원 이상의 숫자만 (전화·사업자·카드·부품번호, 부가세 줄은 뺌).
+         */
+        public final List<Long> costChoices = new ArrayList<>();
 
         /** 화면 안내용: 채운 칸 이름. 예: [날짜, 비용, 정비소, 항목] */
         public List<String> foundLabels() {
@@ -118,6 +129,7 @@ public final class ReceiptParser {
         Result r = new Result();
         r.date = findDate(clean, today);
         r.cost = findTotal(clean);
+        r.costChoices.addAll(costChoices(clean, r.cost));
         r.shop = findShop(clean);
         findItems(clean, knownItems, r.shop, r.items);
         findOil(clean, r);
@@ -163,6 +175,7 @@ public final class ReceiptParser {
 
     // ---------------------------------------------------------------- 금액
 
+    /** 결제금액 → 합계 순서로, 그런 글자가 붙은 금액만. 없으면 0 (비워 둠). */
     static long findTotal(List<String> lines) {
         // 1) "결제금액" 같은 줄 — 먼저 나온 것
         for (int i = 0; i < lines.size(); i++) {
@@ -177,24 +190,56 @@ public final class ReceiptParser {
             String c = compact(lines.get(i));
             if (containsAny(c, TOTAL_KEYWORDS) && !containsAny(c, NOT_TOTAL)) best = Math.max(best, amountNear(lines, i));
         }
-        if (best > 0) return best;
-        // 3) 없으면 금액처럼 보이는 숫자 중 가장 큰 것
-        for (String line : lines) {
-            if (containsAny(compact(line), NOT_AMOUNT) || containsAny(compact(line), NOT_TOTAL)) continue;
-            for (long amount : amounts(line)) best = Math.max(best, amount);
-        }
+        // 3) 아무 숫자나 가장 큰 것을 고르면 카드번호·차량번호 같은 엉뚱한 숫자가 들어가므로 하지 않음
         return best;
     }
 
-    /** 그 줄의 마지막 금액, 없으면 다음 줄의 첫 금액. */
+    /**
+     * 그 줄의 마지막 금액. 그 줄에 금액이 없으면, 바로 다음 줄이 금액만 있는 줄일 때 그 금액
+     * (예: "합계" / "93,000원"처럼 두 줄로 읽힌 경우). 다음 줄이 다른 내용이면 쓰지 않습니다.
+     */
     private static long amountNear(List<String> lines, int index) {
         List<Long> here = amounts(lines.get(index));
         if (!here.isEmpty()) return here.get(here.size() - 1);
         if (index + 1 < lines.size()) {
-            List<Long> next = amounts(lines.get(index + 1));
-            if (!next.isEmpty()) return next.get(0);
+            String next = lines.get(index + 1);
+            List<Long> amounts = amounts(next);
+            if (amounts.size() == 1 && AMOUNT.matcher(next).replaceAll("").replaceAll("[\\s원₩W:：*]", "").isEmpty()) {
+                return amounts.get(0);
+            }
         }
         return 0;
+    }
+
+    /** 돈처럼 보이는 숫자: "93,000" 또는 "93000원". */
+    private static final Pattern MONEY = Pattern.compile(
+            "(?<![\\d.,])(\\d{1,3}(?:,\\d{3})+)(?![\\d,])|(?<![\\d.,])(\\d{4,8})\\s*원");
+    /** 하이픈·별표로 이어진 번호 (전화·사업자·카드·부품번호). */
+    private static final Pattern DASHED_NUMBER = Pattern.compile("[\\d*]+(?:\\s?[-–]\\s?[\\d*A-Z]+)+");
+
+    /** 화면에서 골라 넣을 금액 후보. */
+    static List<Long> costChoices(List<String> lines, long cost) {
+        List<Long> found = new ArrayList<>();
+        for (String line : lines) {
+            String c = compact(line);
+            if (containsAny(c, NOT_TOTAL) || containsAny(c, NOT_AMOUNT)) continue;
+            String text = DASHED_NUMBER.matcher(line.toUpperCase(Locale.ROOT)).replaceAll(" ");
+            text = NUMBER_BEFORE_KM.matcher(text).replaceAll(" ");
+            Matcher m = MONEY.matcher(text);
+            while (m.find()) {
+                String digits = m.group(1) != null ? m.group(1) : m.group(2);
+                long value = Long.parseLong(digits.replace(",", ""));
+                if (value >= 1_000 && value <= 50_000_000 && !found.contains(value)) found.add(value);
+            }
+        }
+        found.sort((a, b) -> Long.compare(b, a));
+        List<Long> result = new ArrayList<>();
+        if (cost > 0) result.add(cost);
+        for (Long value : found) {
+            if (result.size() == MAX_COST_CHOICES) break;
+            if (!result.contains(value)) result.add(value);
+        }
+        return result;
     }
 
     /** 줄 안의 금액들 (날짜·시각은 빼고, 100원 ~ 5천만 원). */

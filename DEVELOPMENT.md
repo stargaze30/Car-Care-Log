@@ -136,6 +136,8 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 
 ### 영수증 인식 규칙 고치기
 `domain/ReceiptParser.java`: 총액 줄 키워드(`PAID_KEYWORDS`, `TOTAL_KEYWORDS`), 정비 항목 다른 이름(`ALIASES`), 정비소 이름 힌트(`SHOP_HINTS`).
+비용은 "결제금액·합계" 줄의 금액만 씁니다(없으면 0). 화면에 보여 줄 금액 후보는 `costChoices()`.
+같은 줄 이어 붙이기·기울기 바로잡기는 `ui/attach/ReceiptReader.lines()` (기기 테스트: `ReceiptOcrTest`, ±4°·±8° 기울인 영수증).
 실제 영수증에서 잘못 읽은 줄을 `ReceiptParserTest`에 넣고 고치면 됩니다. ML Kit가 0을 O로 읽는 것처럼 글자 인식이 틀리는 경우도 여기서 보정합니다.
 ML Kit 라이브러리가 넣는 INTERNET 권한은 `AndroidManifest.xml`에서 `tools:node="remove"`로 뺐습니다(모델이 앱 안에 있어 필요 없음).
 

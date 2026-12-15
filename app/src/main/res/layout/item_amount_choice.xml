@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 영수증 금액 후보 버튼 하나 (예: "93,000원"). 누르면 비용 칸에 들어감. 코드: ui/attach/ReceiptFiller -->
+<com.google.android.material.button.MaterialButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Button.Link" />
