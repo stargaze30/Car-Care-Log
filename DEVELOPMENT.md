@@ -50,14 +50,15 @@ app/src/main/java/com/carcare/nativeapp/
     ├── home/ history/ care/ stats/ settings/   탭 하나 = 폴더 하나
     │   └── history/             기록 목록은 RecyclerView: RecordAdapter(카드) + HistoryHeaderAdapter(제목·필터·검색)를 ConcatAdapter로
     │   └── stats/chart/         직접 그린 그래프 View (StackedBarChartView, LineChartView, ChartMath)
-    └── editor/                  입력창 (기록, 차량, 교체 주기). VehicleForm은 등록 화면과 공용
+    └── editor/                  입력창 (기록, 차량, 교체 주기). EditorDialog가 공통 틀(editor_sheet.xml: 제목·삭제·닫기, 스크롤 폼, 아래 고정 [취소][저장]), VehicleForm은 등록 화면과 공용
 
 app/src/main/res/layout/
 ├── activity_main.xml            앱 틀
 ├── fragment_*.xml               탭 화면 하나씩
 ├── item_*.xml                   목록에 반복되는 카드
 ├── item_due_basis.xml           교체 카드 안의 기준 한 줄 (주행거리·기간에 include)
-├── *_editor.xml                 입력창 폼
+├── editor_sheet.xml             입력창 공통 틀 (위만 비운 전체 시트, 스타일 EditorSheet)
+├── *_editor.xml                 입력창 폼 (editor_sheet의 formHost에 들어감)
 └── vehicle_form.xml             차량 입력 칸 (등록 화면·수정 창이 include로 공유)
 ```
 
@@ -138,6 +139,7 @@ XML에 `EditText`(`android:inputType="none"`)를 두고 코드에서 `DateFields
 `domain/ReceiptParser.java`: 총액 줄 키워드(`PAID_KEYWORDS`, `TOTAL_KEYWORDS`), 정비 항목 다른 이름(`ALIASES`), 정비소 이름 힌트(`SHOP_HINTS`).
 비용은 "결제금액·합계" 줄의 금액만 씁니다(없으면 0). 화면에 보여 줄 금액 후보는 `costChoices()`.
 같은 줄 이어 붙이기·기울기 바로잡기는 `ui/attach/ReceiptReader.lines()` (기기 테스트: `ReceiptOcrTest`, ±4°·±8° 기울인 영수증).
+채운 칸의 "영수증" 표시는 `FieldLabel.setFromReceipt()`, 칸 채우기·표시는 `RecordEditorDialog.applyReceipt()`, 금액 버튼은 `ReceiptFiller.onCostChanged()`.
 실제 영수증에서 잘못 읽은 줄을 `ReceiptParserTest`에 넣고 고치면 됩니다. ML Kit가 0을 O로 읽는 것처럼 글자 인식이 틀리는 경우도 여기서 보정합니다.
 ML Kit 라이브러리가 넣는 INTERNET 권한은 `AndroidManifest.xml`에서 `tools:node="remove"`로 뺐습니다(모델이 앱 안에 있어 필요 없음).
 

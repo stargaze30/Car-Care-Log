@@ -34,6 +34,18 @@
         <item name="materialAlertDialogTheme">@style/ThemeOverlay.App.Dialog</item>
     </style>
 
+    <!-- 입력창(EditorDialog): 화면을 꽉 채우는 창 + 아래에서 올라오는 움직임. 모양은 layout/editor_sheet.xml -->
+    <style name="EditorSheet" parent="AppTheme">
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@style/EditorSheet.Animation</item>
+        <item name="android:windowSoftInputMode">adjustResize</item>
+    </style>
+    <style name="EditorSheet.Animation" parent="">
+        <item name="android:windowEnterAnimation">@anim/sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/sheet_exit</item>
+    </style>
+
     <style name="ThemeOverlay.App.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="buttonBarPositiveButtonStyle">@style/DialogButton.Positive</item>
         <item name="buttonBarNegativeButtonStyle">@style/DialogButton.Tonal</item>

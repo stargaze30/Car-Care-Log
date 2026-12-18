@@ -21,12 +21,12 @@
         -->
         <LinearLayout android:id="@+id/receiptFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:layout_marginTop="0dp" android:text="영수증으로 채우기 · 선택" />
-            <TextView style="@style/Text.Caption" android:text="영수증을 찍으면 날짜·비용·정비소·항목을 채워 줘요. 저장 전에 맞는지 확인해 주세요." />
+            <TextView android:id="@+id/receiptIntro" style="@style/Text.Caption" android:text="영수증을 찍으면 날짜·비용·정비소·항목을 채워 줘요. 채운 칸에는 &quot;영수증&quot; 표시가 붙어요." />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:orientation="horizontal">
                 <com.google.android.material.button.MaterialButton android:id="@+id/scanReceipt" style="@style/Button.Link.Icon" android:text="영수증 촬영" app:icon="@drawable/ic_receipt" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/pickReceipt" style="@style/Button.Link.Icon" android:layout_marginStart="8dp" android:text="앨범에서" app:icon="@drawable/ic_photo" />
             </LinearLayout>
-            <!-- 붙여 둔 영수증 사진: 미리보기 · 크게 보기 · 빼기 -->
+            <!-- 붙여 둔 영수증 사진: 미리보기(누르면 크게) · "읽는 중…" / "5칸을 채웠어요" · 빼기 -->
             <LinearLayout android:id="@+id/receiptRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
                 <com.google.android.material.imageview.ShapeableImageView
                     android:id="@+id/receiptThumb"
@@ -37,17 +37,16 @@
                     android:foreground="?attr/selectableItemBackground"
                     android:scaleType="centerCrop"
                     app:shapeAppearanceOverlay="@style/Shape.Thumb" />
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="영수증 사진" android:textColor="@color/ink" android:textSize="15sp" />
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="영수증 사진" android:textColor="@color/ink" android:textSize="15sp" />
+                    <TextView android:id="@+id/receiptStatus" style="@style/Text.Caption" android:paddingTop="0dp" android:paddingBottom="0dp" android:visibility="gone" />
+                </LinearLayout>
                 <Button android:id="@+id/removeReceipt" style="@style/Button.Link.Danger" android:layout_gravity="center_vertical" android:text="빼기" />
             </LinearLayout>
-            <!-- "영수증을 읽는 중…" / "영수증에서 읽음: 날짜 · 비용 · 정비소 — 맞는지 확인해 주세요." -->
-            <TextView android:id="@+id/receiptStatus" style="@style/Text.Caption" android:layout_marginTop="6dp" android:textColor="@color/ink" android:visibility="gone" />
-            <!-- 영수증에 있는 금액 후보: 누르면 비용 칸에 들어감 (ReceiptFiller.showCostChoices) -->
-            <com.google.android.material.chip.ChipGroup android:id="@+id/receiptAmounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:visibility="gone" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="6dp" />
         </LinearLayout>
 
         <!-- 누르면 달력이 열립니다 (DateFields) -->
-        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="날짜 · 필수" />
+        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/dateLabel" style="@style/Label" android:text="날짜 · 필수" />
         <EditText android:id="@+id/date" style="@style/Field" android:contentDescription="기록 날짜" android:inputType="none" />
 
         <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/odometerLabel" style="@style/Label" android:text="누적 주행거리 (km) · 필수" />
@@ -87,15 +86,15 @@
             <LinearLayout android:id="@+id/oilFields" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="12dp" android:orientation="vertical">
-                        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="점도 · 선택" />
+                        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/viscosityLabel" style="@style/Label" android:text="점도 · 선택" />
                         <EditText android:id="@+id/oilViscosity" style="@style/Field" android:contentDescription="오일 점도" android:hint="예: 0W-30" android:inputType="textCapCharacters" android:maxLength="40" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                        <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="주입량 (L) · 선택" />
+                        <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/oilLitersLabel" style="@style/Label" android:text="주입량 (L) · 선택" />
                         <EditText android:id="@+id/oilLiters" style="@style/Field" android:contentDescription="오일 주입량" android:hint="예: 6.5" android:inputType="numberDecimal" />
                     </LinearLayout>
                 </LinearLayout>
-                <com.carcare.nativeapp.ui.common.FieldLabel style="@style/Label" android:text="오일 규격 · 선택" />
+                <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/oilSpecLabel" style="@style/Label" android:text="오일 규격 · 선택" />
                 <EditText android:id="@+id/oilSpec" style="@style/Field" android:contentDescription="오일 규격" android:hint="예: BMW LL-04, API SP" android:inputType="textCapCharacters" android:maxLength="200" />
             </LinearLayout>
             </LinearLayout>
@@ -103,6 +102,11 @@
 
         <com.carcare.nativeapp.ui.common.FieldLabel android:id="@+id/costLabel" style="@style/Label" android:text="비용 (원) · 필수" />
         <EditText android:id="@+id/cost" style="@style/Field" android:contentDescription="비용" android:inputType="number" />
+        <!-- 영수증에 있는 금액: 누르면 비용 칸에 들어감 (ReceiptFiller). 비용 칸에 든 금액은 빼고 보여 줌 -->
+        <LinearLayout android:id="@+id/receiptAmountsRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <TextView android:id="@+id/receiptAmountsLabel" style="@style/Text.Caption" android:text="영수증의 다른 금액" />
+            <com.google.android.material.chip.ChipGroup android:id="@+id/receiptAmounts" android:layout_width="match_parent" android:layout_height="wrap_content" app:chipSpacingHorizontal="8dp" app:chipSpacingVertical="6dp" />
+        </LinearLayout>
         <!-- 정비 전용: 같은 항목의 지난번 비용과 비교 (비용을 입력하는 동안 바로 바뀜) -->
         <TextView android:id="@+id/costCompare" style="@style/Text.Caption" />
 

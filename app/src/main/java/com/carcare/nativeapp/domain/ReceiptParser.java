@@ -67,7 +67,7 @@ public final class ReceiptParser {
     private static final Map<String, String[]> ALIASES = new LinkedHashMap<>();
 
     static {
-        ALIASES.put(MaintenanceItems.ENGINE_OIL, new String[]{"엔진오일", "오일교환", "오일필터", "합성유", "엔진오일필터"});
+        ALIASES.put(MaintenanceItems.ENGINE_OIL, new String[]{"엔진오일", "진오일", "오일교환", "오일필터", "합성유", "엔진오일필터"});
         ALIASES.put("브레이크액", new String[]{"브레이크액", "브레이크오일", "브레이크플루이드"});
         ALIASES.put("타이어 위치교환", new String[]{"위치교환", "로테이션"});
         ALIASES.put("에어필터", new String[]{"에어필터", "에어클리너", "에어크리너", "공기필터"});
@@ -86,11 +86,11 @@ public final class ReceiptParser {
     }
 
     /** 결제 총액 줄 (먼저 찾은 것을 씀). */
-    private static final String[] PAID_KEYWORDS = {"결제금액", "승인금액", "청구금액", "받을금액", "받은금액", "결제액", "카드결제"};
+    private static final String[] PAID_KEYWORDS = {"결제금액", "승인금액", "청구금액", "받을금액", "받은금액", "결제액", "카드결제", "판매금액", "거래금액", "이용금액"};
     /** 합계 줄 (여러 개면 가장 큰 금액). */
     private static final String[] TOTAL_KEYWORDS = {"합계", "총액", "총금액", "총계", "TOTAL"};
     /** 금액처럼 보이지만 총액이 아닌 줄. */
-    private static final String[] NOT_TOTAL = {"부가세", "공급가", "과세", "면세", "할인", "포인트", "거스름", "잔액"};
+    private static final String[] NOT_TOTAL = {"부가세", "공급가", "과세", "면세", "할인", "포인트", "거스름", "잔액", "소계", "SUB"};
     /** 숫자가 있어도 금액이 아닌 줄 (사업자번호·전화·카드번호 등). */
     private static final String[] NOT_AMOUNT = {"사업자", "TEL", "전화", "☎", "카드번호", "승인번호", "번호", "주행", "KM"};
     /** 정비소 이름이 아닌 머리말 줄. */
@@ -99,8 +99,17 @@ public final class ReceiptParser {
     /** 정비소 이름에 흔한 말. 있으면 그 줄을 먼저 고름. */
     private static final String[] SHOP_HINTS = {"정비", "모터스", "카센터", "오토", "타이어", "공업사", "서비스", "자동차", "카케어", "점"};
 
-    private static final Pattern FULL_DATE = Pattern.compile("(20\\d{2})\\s*[.\\-/년]\\s*(\\d{1,2})\\s*[.\\-/월]\\s*(\\d{1,2})");
-    private static final Pattern SHORT_DATE = Pattern.compile("(?<!\\d)(\\d{2})[.\\-/](\\d{1,2})[.\\-/](\\d{1,2})(?!\\d)");
+    /**
+     * 2026-12-13 / 2026.12.13 / 2026/12/13 / 2026년 12월 13일. 두 구분 기호가 같아야 하고, 앞뒤가 다른 숫자에 붙어 있으면 날짜가 아님
+     * (영수증 번호 "No.12026-01-01…" 같은 숫자를 날짜로 읽지 않게). 날짜 바로 뒤에 시각이 붙어 읽힌 "2026-12-1014:32"는 받습니다.
+     */
+    private static final Pattern FULL_DATE = Pattern.compile(
+            "(?<![\\d\\-./])(20\\d{2})\\s*(?:([.\\-/])\\s*(\\d{1,2})\\s*\\2|년\\s*(\\d{1,2})\\s*월)\\s*(\\d{1,2})(?=$|[^\\d\\-./]|\\d{1,2}:\\d{2})");
+    private static final Pattern SHORT_DATE = Pattern.compile("(?<![\\d\\-./])(\\d{2})([.\\-/])(\\d{1,2})\\2(\\d{1,2})(?![\\d\\-./])");
+    /** "승인일시 20260911162438"처럼 구분 기호 없이 붙은 날짜(+시각). 날짜 글자가 붙은 줄에서만 봄. */
+    private static final Pattern COMPACT_DATE = Pattern.compile("(?<!\\d)(20\\d{2})(\\d{2})(\\d{2})(?:\\d{4}|\\d{6})?(?!\\d)");
+    /** 거래 날짜가 적힌 줄 (먼저 찾아봄). */
+    private static final String[] DATE_KEYWORDS = {"일시", "일자", "날짜", "거래일", "판매일", "승인일", "결제일", "입고", "출고", "DATE"};
     private static final Pattern TIME = Pattern.compile("\\d{1,2}:\\d{2}(:\\d{2})?");
     private static final Pattern AMOUNT = Pattern.compile("(?<![\\d.,])(\\d{1,3}(?:,\\d{3})+|\\d{4,8})(?![\\d,])");
     /** 0W-30 등. 글자 인식이 숫자 0을 영문 O로 읽는 경우(OW-30)도 받습니다. */
@@ -146,18 +155,35 @@ public final class ReceiptParser {
 
     // ---------------------------------------------------------------- 날짜
 
+    /** "거래일시" 같은 줄의 날짜를 먼저, 없으면 위에서부터 처음 나온 날짜. */
     static String findDate(List<String> lines, LocalDate today) {
+        List<String> keywordLines = new ArrayList<>();
+        for (String line : lines) if (containsAny(compact(line), DATE_KEYWORDS)) keywordLines.add(line);
+        String found = firstDate(keywordLines, today);
+        if (!found.isEmpty()) return found;
+        for (String line : keywordLines) {
+            Matcher m = COMPACT_DATE.matcher(line);
+            while (m.find()) {
+                LocalDate d = date(m.group(1), m.group(2), m.group(3), today);
+                if (d != null) return d.toString();
+            }
+        }
+        return firstDate(lines, today);
+    }
+
+    private static String firstDate(List<String> lines, LocalDate today) {
         for (String line : lines) {
             Matcher full = FULL_DATE.matcher(line);
             while (full.find()) {
-                LocalDate d = date(full.group(1), full.group(2), full.group(3), today);
+                String month = full.group(3) != null ? full.group(3) : full.group(4);
+                LocalDate d = date(full.group(1), month, full.group(5), today);
                 if (d != null) return d.toString();
             }
         }
         for (String line : lines) {
             Matcher shortDate = SHORT_DATE.matcher(line);
             while (shortDate.find()) {
-                LocalDate d = date("20" + shortDate.group(1), shortDate.group(2), shortDate.group(3), today);
+                LocalDate d = date("20" + shortDate.group(1), shortDate.group(3), shortDate.group(4), today);
                 if (d != null) return d.toString();
             }
         }
@@ -184,13 +210,17 @@ public final class ReceiptParser {
                 if (amount > 0) return amount;
             }
         }
-        // 2) "합계" 줄 — 여러 개면 가장 큰 것
+        // 2) 공급가 + 부가세(공급가의 10%) = 합계인 세 금액이 있으면 그 합계
+        //    ("총액" 글자가 흐리게 찍히거나 표 머리줄과 금액 줄이 떨어져 있는 견적서·명세서)
+        long withVat = vatIncludedTotal(lines);
+        if (withVat > 0) return withVat;
+        // 3) "합계" 줄 — 여러 개면 가장 큰 것 ("Sub-Total"·"소계"는 부가세 전이라 뺌)
         long best = 0;
         for (int i = 0; i < lines.size(); i++) {
             String c = compact(lines.get(i));
             if (containsAny(c, TOTAL_KEYWORDS) && !containsAny(c, NOT_TOTAL)) best = Math.max(best, amountNear(lines, i));
         }
-        // 3) 아무 숫자나 가장 큰 것을 고르면 카드번호·차량번호 같은 엉뚱한 숫자가 들어가므로 하지 않음
+        // 4) 아무 숫자나 가장 큰 것을 고르면 카드번호·차량번호 같은 엉뚱한 숫자가 들어가므로 하지 않음
         return best;
     }
 
@@ -217,12 +247,38 @@ public final class ReceiptParser {
     /** 하이픈·별표로 이어진 번호 (전화·사업자·카드·부품번호). */
     private static final Pattern DASHED_NUMBER = Pattern.compile("[\\d*]+(?:\\s?[-–]\\s?[\\d*A-Z]+)+");
 
+    /** 공급가 X, 부가세 V(X의 9.5~10.5%), 합계 X+V가 모두 영수증에 있으면 X+V. 없으면 0. */
+    static long vatIncludedTotal(List<String> lines) {
+        List<Long> money = money(lines, false);
+        for (long total : money) {
+            for (long vat : money) {
+                long supply = total - vat;
+                if (vat >= 100 && money.contains(supply) && vat * 1000 >= supply * 95 && vat * 1000 <= supply * 105) {
+                    return total;
+                }
+            }
+        }
+        return 0;
+    }
+
     /** 화면에서 골라 넣을 금액 후보. */
     static List<Long> costChoices(List<String> lines, long cost) {
+        List<Long> found = money(lines, true);
+        List<Long> result = new ArrayList<>();
+        if (cost > 0) result.add(cost);
+        for (Long value : found) {
+            if (result.size() == MAX_COST_CHOICES) break;
+            if (!result.contains(value)) result.add(value);
+        }
+        return result;
+    }
+
+    /** 돈처럼 보이는 숫자들 (큰 것부터). 번호 줄은 빼고, skipNotTotal이면 부가세·공급가 줄도 뺌. */
+    private static List<Long> money(List<String> lines, boolean skipNotTotal) {
         List<Long> found = new ArrayList<>();
         for (String line : lines) {
             String c = compact(line);
-            if (containsAny(c, NOT_TOTAL) || containsAny(c, NOT_AMOUNT)) continue;
+            if ((skipNotTotal && containsAny(c, NOT_TOTAL)) || containsAny(c, NOT_AMOUNT)) continue;
             String text = DASHED_NUMBER.matcher(line.toUpperCase(Locale.ROOT)).replaceAll(" ");
             text = NUMBER_BEFORE_KM.matcher(text).replaceAll(" ");
             Matcher m = MONEY.matcher(text);
@@ -233,13 +289,7 @@ public final class ReceiptParser {
             }
         }
         found.sort((a, b) -> Long.compare(b, a));
-        List<Long> result = new ArrayList<>();
-        if (cost > 0) result.add(cost);
-        for (Long value : found) {
-            if (result.size() == MAX_COST_CHOICES) break;
-            if (!result.contains(value)) result.add(value);
-        }
-        return result;
+        return found;
     }
 
     /** 줄 안의 금액들 (날짜·시각은 빼고, 100원 ~ 5천만 원). */
@@ -257,15 +307,26 @@ public final class ReceiptParser {
 
     // ---------------------------------------------------------------- 정비소
 
+    /** "상호: 가람카센터", "공급자명 ○○모터스(주) 교대센터", "업체명(대표자) ○○모터스(주) 홍길동" 같은 이름 칸. 앞에 있을수록 먼저. */
+    private static final Pattern SHOP_LABEL = Pattern.compile("(상호|공급자명|업체명|가맹점명)\\s*(명)?\\s*(\\([^)]*\\))?\\s*[:：]?\\s*(.*)");
+    private static final String[] SHOP_LABELS = {"상호", "공급자명", "업체명", "가맹점명"};
+
     static String findShop(List<String> lines) {
-        for (String line : lines) {
-            int at = line.indexOf("상호");
-            if (at < 0) continue;
-            String value = line.substring(at + 2).replaceFirst("^\\s*(명)?\\s*[:：]?\\s*", "");
-            int cut = value.indexOf("대표");
-            if (cut > 0) value = value.substring(0, cut);
-            value = value.trim();
-            if (value.length() >= 2) return value;
+        for (String label : SHOP_LABELS) {
+            for (String line : lines) {
+                Matcher m = SHOP_LABEL.matcher(line);
+                if (!m.find() || !m.group(1).equals(label)) continue;
+                String value = m.group(4);
+                for (String stop : new String[]{"대표", "(전화", "전화", "TEL", "☎"}) {
+                    int cut = value.indexOf(stop);
+                    if (cut > 0) value = value.substring(0, cut);
+                }
+                value = value.trim();
+                // "업체명(대표자) ○○모터스(주) 홍길동"이면 끝의 대표자 이름은 뺌
+                if (m.group(3) != null && m.group(3).contains("대표")) value = value.replaceFirst("\\s+[가-힣]{2,4}$", "");
+                value = value.replaceAll("\\(주\\)|㈜|주식회사", " ").replaceAll("\\s+", " ").trim();
+                if (value.length() >= 2) return value;
+            }
         }
         String fallback = "";
         for (int i = 0; i < Math.min(8, lines.size()); i++) {

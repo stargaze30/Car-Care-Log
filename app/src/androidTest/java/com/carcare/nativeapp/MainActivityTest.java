@@ -110,7 +110,7 @@ public class MainActivityTest {
             onView(withId(R.id.addFuel)).perform(scrollTo(), click());
             onView(withId(R.id.liters)).inRoot(isDialog()).perform(scrollTo(), replaceText("40"));
             onView(withId(R.id.cost)).inRoot(isDialog()).perform(scrollTo(), replaceText("80000"));
-            onView(withText("저장")).inRoot(isDialog()).perform(scrollTo(), click());
+            onView(withText("저장")).inRoot(isDialog()).perform(click()); // 저장 버튼은 창 아래에 고정
 
             List<Entry> entries = waitForEntries(1);
             Entry saved = entries.get(0);
@@ -120,7 +120,7 @@ public class MainActivityTest {
             onView(withId(R.id.addFuel)).perform(scrollTo(), click());
             onView(withId(R.id.liters)).inRoot(isDialog()).perform(scrollTo(), replaceText("0"));
             onView(withId(R.id.cost)).inRoot(isDialog()).perform(scrollTo(), replaceText("100"));
-            onView(withText("저장")).inRoot(isDialog()).perform(scrollTo(), click());
+            onView(withText("저장")).inRoot(isDialog()).perform(click()); // 저장 버튼은 창 아래에 고정
             onView(withId(R.id.formError)).inRoot(isDialog()).check(matches(withText(containsString("주유량"))));
             assertEquals(1, repo.snapshot().entries.size());
         }

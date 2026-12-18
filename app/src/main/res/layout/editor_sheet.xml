@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    입력창 공통 틀 (2026-12 사용자 피드백: 작은 가운데 창 → 위만 조금 비우고 양옆·아래를 꽉 채우는 창).
+    [제목 ······ 삭제 X] / 입력 칸 (스크롤) / [취소] [저장] — 저장 버튼은 스크롤해도 항상 아래에 보입니다.
+    코드: ui/editor/EditorDialog. 위쪽 빈 칸 높이·키보드 여백은 코드에서 정합니다.
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/sheet"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/sheet_background"
+        android:clickable="true"
+        android:focusable="false"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="8dp">
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:textColor="@color/ink"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+            <!-- 수정할 때만 보임 -->
+            <ImageButton
+                android:id="@+id/delete"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="삭제"
+                android:src="@drawable/ic_delete"
+                android:visibility="gone"
+                app:tint="@color/error" />
+            <ImageButton
+                android:id="@+id/close"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="닫기"
+                android:src="@drawable/ic_close"
+                app:tint="@color/ink" />
+        </LinearLayout>
+
+        <!-- 각 입력창의 폼(ScrollView)이 여기에 들어갑니다 -->
+        <FrameLayout
+            android:id="@+id/formHost"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/divider" />
+
+        <LinearLayout
+            android:id="@+id/buttonBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="10dp">
+            <Button
+                android:id="@+id/cancel"
+                style="@style/Button.Secondary"
+                android:layout_width="0dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="취소" />
+            <Button
+                android:id="@+id/save"
+                style="@style/Button.Primary"
+                android:layout_width="0dp"
+                android:layout_weight="1"
+                android:text="저장" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

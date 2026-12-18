@@ -47,6 +47,7 @@ import com.carcare.nativeapp.ui.attach.ReceiptFiller;
 import com.carcare.nativeapp.ui.common.CalendarEvents;
 import com.carcare.nativeapp.ui.common.CurrentPlace;
 import com.carcare.nativeapp.ui.common.DateFields;
+import com.carcare.nativeapp.ui.common.FieldLabel;
 import com.carcare.nativeapp.ui.common.Format;
 import com.carcare.nativeapp.ui.common.MapLink;
 import com.carcare.nativeapp.ui.common.Ui;
@@ -256,7 +257,13 @@ public class RecordEditorDialog extends EditorDialog {
                 if (Reminders.OPTION_DAYS[position] != Reminders.OFF) Notifications.requestPermissionIfNeeded(requireActivity());
             });
             form.toggleDetails.setOnClickListener(v -> setDetailsOpen(!detailsOpen));
-            Ui.onTextChanged(form.cost, text -> updateCostComparison());
+            Ui.onTextChanged(form.cost, text -> {
+                updateCostComparison();
+                if (receipt != null) receipt.onCostChanged(); // 비용 칸에 든 금액은 버튼에서 뺌
+                if (receiptCost != null && !receiptCost.equals(text.toString().trim())) {
+                    form.costLabel.setFromReceipt(false); // 직접 고친 비용은 "영수증" 표시를 뗌
+                }
+            });
             Ui.onTextChanged(form.date, text -> updateCostComparison());
             updateItemDetails();
             updateReminder();
@@ -363,13 +370,32 @@ public class RecordEditorDialog extends EditorDialog {
             }
 
             @Override
-            public void apply(ReceiptParser.Result r) {
-                applyReceipt(r);
+            public int apply(ReceiptParser.Result r) {
+                return applyReceipt(r);
             }
 
             @Override
             public void applyCost(long cost) {
                 setReceiptCost(cost);
+            }
+
+            @Override
+            public void clearReceiptMarks(boolean clearValues) {
+                if (clearValues) {
+                    // 앞 영수증에서 채운 선택 칸이 새 영수증 값처럼 남지 않게 (날짜·주행거리·항목은 필수라 그대로 둠)
+                    if (form.placeLabel.isFromReceipt()) form.place.setText("");
+                    if (form.partLabel.isFromReceipt()) form.partInfo.setText("");
+                    if (form.viscosityLabel.isFromReceipt()) form.oilViscosity.setText("");
+                    if (form.oilLitersLabel.isFromReceipt()) form.oilLiters.setText("");
+                    if (form.oilSpecLabel.isFromReceipt()) form.oilSpec.setText("");
+                    if (receiptCost != null && receiptCost.equals(Ui.text(form.cost))) form.cost.setText("");
+                }
+                for (FieldLabel label : receiptLabels()) label.setFromReceipt(false);
+            }
+
+            @Override
+            public String currentCost() {
+                return Ui.text(form.cost);
             }
         }, existing, restoredState);
     }
@@ -379,34 +405,78 @@ public class RecordEditorDialog extends EditorDialog {
 
     private void setReceiptCost(long cost) {
         receiptCost = Long.toString(cost);
-        form.cost.setText(receiptCost); // 비용 비교는 글자 변경 리스너가 다시 계산
+        form.cost.setText(receiptCost); // 비용 비교·금액 버튼은 글자 변경 리스너가 다시 계산
+        form.costLabel.setFromReceipt(true);
     }
 
-    /** 영수증에서 읽은 값을 칸에 채웁니다 (못 찾은 칸은 그대로). */
-    private void applyReceipt(ReceiptParser.Result r) {
-        if (!r.date.isEmpty()) form.date.setText(r.date);
-        if (r.odometerKm > 0) form.odometer.setText(Format.plain(Math.round(format.toDisplay(r.odometerKm))));
+    /** "영수증" 표시를 붙일 수 있는 칸 제목들. */
+    private FieldLabel[] receiptLabels() {
+        return new FieldLabel[]{form.dateLabel, form.odometerLabel, form.itemLabel, form.costLabel, form.placeLabel,
+                form.partLabel, form.viscosityLabel, form.oilLitersLabel, form.oilSpecLabel};
+    }
+
+    /**
+     * 영수증에서 읽은 값을 칸에 채우고 그 칸 제목에 "영수증" 표시를 붙입니다 (못 찾은 칸은 그대로).
+     * @return 채운 칸 수 (사진 옆 "5칸을 채웠어요")
+     */
+    private int applyReceipt(ReceiptParser.Result r) {
+        int filled = 0;
+        if (!r.date.isEmpty()) {
+            form.date.setText(r.date);
+            form.dateLabel.setFromReceipt(true);
+            filled++;
+        }
+        if (r.odometerKm > 0) {
+            form.odometer.setText(Format.plain(Math.round(format.toDisplay(r.odometerKm))));
+            form.odometerLabel.setFromReceipt(true);
+            filled++;
+        }
         if (!r.items.isEmpty()) {
             int index = maintenanceItems.indexOf(r.items.get(0));
-            if (index >= 0) form.itemChoice.setSelection(index);
+            if (index >= 0) {
+                form.itemChoice.setSelection(index);
+                form.itemLabel.setFromReceipt(true);
+                filled++;
+            }
             updateItemDetails();
         }
-        if (r.cost > 0) setReceiptCost(r.cost);
-        else if (receiptCost != null && receiptCost.equals(Ui.text(form.cost))) form.cost.setText(""); // 앞 영수증 금액이 남지 않게
-        if (!r.shop.isEmpty()) form.place.setText(r.shop);
+        if (r.cost > 0) {
+            setReceiptCost(r.cost);
+            filled++;
+        }
+        if (!r.shop.isEmpty()) {
+            form.place.setText(r.shop);
+            form.placeLabel.setFromReceipt(true);
+            filled++;
+        }
         boolean oil = MaintenanceItems.ENGINE_OIL.equals(selectedMaintenanceItem());
         boolean details = false;
         if (oil) {
-            if (!r.oilViscosity.isEmpty()) form.oilViscosity.setText(r.oilViscosity);
-            if (!r.oilSpec.isEmpty()) form.oilSpec.setText(r.oilSpec);
-            if (r.oilLiters > 0) form.oilLiters.setText(Format.plain(r.oilLiters));
+            if (!r.oilViscosity.isEmpty()) {
+                form.oilViscosity.setText(r.oilViscosity);
+                form.viscosityLabel.setFromReceipt(true);
+                filled++;
+            }
+            if (!r.oilSpec.isEmpty()) {
+                form.oilSpec.setText(r.oilSpec);
+                form.oilSpecLabel.setFromReceipt(true);
+                filled++;
+            }
+            if (r.oilLiters > 0) {
+                form.oilLiters.setText(Format.plain(r.oilLiters));
+                form.oilLitersLabel.setFromReceipt(true);
+                filled++;
+            }
             details = !r.oilViscosity.isEmpty() || !r.oilSpec.isEmpty() || r.oilLiters > 0;
         } else if (!r.partNumber.isEmpty()) {
             form.partInfo.setText(r.partNumber);
+            form.partLabel.setFromReceipt(true);
+            filled++;
             details = true;
         }
         if (details) setDetailsOpen(true); // 영수증에서 읽은 상세 정보도 확인할 수 있게 펼침
         updateCostComparison();
+        return filled;
     }
 
     /** 증상 기록이면 사진·녹음 칸을 만듭니다. */
