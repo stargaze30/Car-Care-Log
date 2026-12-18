@@ -10,3 +10,7 @@ local.properties
 captures/
 *.apk
 *.aab
+
+# 개발 메모·보고서는 저장소에 올리지 않음 (로컬에만 보관)
+DEVELOPMENT.md
+docs/*.docx
