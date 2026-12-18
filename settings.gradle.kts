@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Car Care Native"
+rootProject.name = "Car Care Log"
 include(":app")
