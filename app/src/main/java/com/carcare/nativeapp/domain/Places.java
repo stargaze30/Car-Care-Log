@@ -10,7 +10,7 @@ import org.json.JSONObject;
 /**
  * 기록의 위치: "현재 위치로 채우기"로 받은 좌표 저장, "지도에서 보기" 주소 만들기.
  *
- * <p>좌표는 옛 웹 버전과 같은 키(locationLat, locationLng)로 Entry.extraJson에 넣어서
+ * <p>좌표는 locationLat, locationLng 키로 Entry.extraJson에 넣어서
  * DB 구조를 바꾸지 않고 JSON 백업에도 그대로 들어갑니다.
  * 지도는 Google Maps API 없이 휴대폰의 지도 앱을 geo: 주소로 엽니다(인터넷 권한·API 키 불필요).
  */

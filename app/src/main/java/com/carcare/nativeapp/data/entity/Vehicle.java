@@ -16,7 +16,7 @@ public class Vehicle {
     @NonNull public String name = "내 차량";
     /** 차종. 예: 아반떼, M340i */
     @NonNull public String model = "";
-    /** 브랜드 key (Catalog.BRANDS). 옛 웹 버전 필드 이름을 그대로 씁니다. */
+    /** 브랜드 key (Catalog.BRANDS). */
     @NonNull public String logo = "other";
     /** 연식(년). 0이면 입력 안 함. DB v2에서 추가. */
     @ColumnInfo(defaultValue = "0")

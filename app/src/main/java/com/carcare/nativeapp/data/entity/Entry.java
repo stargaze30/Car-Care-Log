@@ -41,7 +41,7 @@ public class Entry {
     @NonNull public String address = "";
     /** 증상 기록이 해결된 정비 기록의 id (없으면 빈 문자열). */
     @NonNull public String maintenanceId = "";
-    /** 옛 웹 버전의 좌표·병합 ID 등을 위치 서비스 없이 보존하는 JSON. */
+    /** 좌표·병합 ID처럼 따로 칸이 없는 값을 보존하는 JSON. */
     @NonNull public String extraJson = "{}";
 
     // ---- 정비 상세 (DB v3) ----

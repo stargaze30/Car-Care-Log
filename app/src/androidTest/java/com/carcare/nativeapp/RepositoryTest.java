@@ -212,16 +212,16 @@ public class RepositoryTest {
     }
 
     @Test
-    public void webBackup_isAddedAsNewVehicle() throws JSONException {
-        String legacy = "{\"version\":1,\"settings\":{\"vehicleName\":\"Legacy\",\"currentOdometer\":0},"
+    public void singleVehicleBackup_isAddedAsNewVehicle() throws JSONException {
+        String single = "{\"version\":1,\"settings\":{\"vehicleName\":\"My Car\",\"currentOdometer\":0},"
                 + "\"fuelRecords\":[],\"maintenanceRecords\":[],\"notes\":[],"
                 + "\"driveMemos\":[{\"id\":\"memo\",\"date\":\"2026-10-22\",\"content\":\"장소 생략\"}]}";
-        BackupCodec.ImportPlan plan = BackupCodec.parse(legacy);
+        BackupCodec.ImportPlan plan = BackupCodec.parse(single);
         BackupCodec.apply(repo, plan);
 
         GarageSnapshot g = repo.snapshot();
         assertEquals(2, g.vehicles.size());
-        assertEquals("Legacy", g.vehicle.name);
+        assertEquals("My Car", g.vehicle.name);
         assertTrue(g.entries.get(0).address.isEmpty());
     }
 }

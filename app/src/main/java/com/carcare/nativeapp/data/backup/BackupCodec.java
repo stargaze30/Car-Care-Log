@@ -34,9 +34,9 @@ import org.json.JSONObject;
  * <p>지원하는 형식:
  * <ul>
  *   <li>전체 백업 (schemaVersion 2): 모든 차량. 가져오면 기존 데이터를 통째로 교체합니다.</li>
- *   <li>웹 버전 백업 (version 1): 차량 한 대. 가져오면 새 차량으로 추가합니다.</li>
+ *   <li>차량 한 대 백업 (version 1): 가져오면 새 차량으로 추가합니다.</li>
  * </ul>
- * JSON 필드 이름은 옛 웹 버전과 호환되도록 정해져 있으니 바꾸지 마세요.
+ * JSON 필드 이름을 바꾸면 이미 만든 백업을 읽지 못하니 바꾸지 마세요.
  */
 public final class BackupCodec {
     private BackupCodec() {}
@@ -64,7 +64,7 @@ public final class BackupCodec {
         public List<VehicleSpec> specs = new ArrayList<>();
     }
 
-    // ================================================================ JSON 필드 이름 (웹 버전 호환)
+    // ================================================================ JSON 필드 이름 (바꾸면 옛 백업을 못 읽음)
 
     private static String textKey(RecordType type) {
         return type == RecordType.SYMPTOM || type == RecordType.DRIVE_MEMO ? "content" : "memo";
@@ -82,7 +82,7 @@ public final class BackupCodec {
         return type == RecordType.FUEL ? "totalCost" : "cost";
     }
 
-    /** 웹 버전에서 반드시 있던 목록. */
+    /** version 1 백업에 반드시 있는 목록. */
     private static boolean isRequiredList(RecordType type) {
         return type == RecordType.FUEL || type == RecordType.MAINTENANCE || type == RecordType.SYMPTOM;
     }
@@ -241,7 +241,7 @@ public final class BackupCodec {
     }
 
     /**
-     * 웹 버전은 "엔진오일"과 "오일필터"를 따로 기록했습니다. 같은 날짜·주행거리의 한 쌍을
+     * version 1 백업은 "엔진오일"과 "오일필터"를 따로 기록했습니다. 같은 날짜·주행거리의 한 쌍을
      * "엔진오일 및 오일필터" 기록 하나로 합치고 비용을 더합니다. 원래 ID들은 extraJson에 남깁니다.
      */
     private static void mergeEngineOilAndFilterPairs(List<Entry> entries) throws JSONException {
