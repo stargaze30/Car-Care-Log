@@ -19,7 +19,6 @@ import com.carcare.nativeapp.data.entity.Attachment;
 import com.carcare.nativeapp.data.entity.Entry;
 import com.carcare.nativeapp.data.entity.Rule;
 import com.carcare.nativeapp.data.entity.Vehicle;
-import com.carcare.nativeapp.dev.SampleData;
 import com.carcare.nativeapp.domain.SymptomReport;
 import com.carcare.nativeapp.domain.VehicleStats;
 import com.carcare.nativeapp.notify.ReminderScheduler;
@@ -160,9 +159,9 @@ public class GarageViewModel extends AndroidViewModel {
     public static final class ReportFile {
         public final File pdf;
         public final java.util.List<File> audios;
-        /** 저장할 때 기본 파일 이름. 예: 증상리포트_샘플아반떼_2026-11-22.pdf */
+        /** 저장할 때 기본 파일 이름. 예: 증상리포트_내아반떼_2026-11-22.pdf */
         public final String fileName;
-        /** 공유 제목. 예: 샘플 아반떼 증상 리포트 · 소음 (2026-11-22) */
+        /** 공유 제목. 예: 내 아반떼 증상 리포트 · 소음 (2026-11-22) */
         public final String subject;
         public final int pages;
 
@@ -240,17 +239,6 @@ public class GarageViewModel extends AndroidViewModel {
             BackupCodec.apply(repo, plan);
             repo.cleanUpFiles(false); // 바뀐 차량·기록의 사진·녹음 파일 정리 (백업에는 첨부 파일이 없음)
         }, null, null);
-    }
-
-    // ================================================================ 개발용 (제출 전 삭제)
-
-    /** ⚠️ 개발용: 샘플 차량과 1년치 기록을 만듭니다(dev/SampleData). */
-    public void fillSampleData() {
-        change(() -> SampleData.replace(repo), null, null);
-    }
-
-    public void removeSampleData() {
-        change(() -> repo.removeVehicle(SampleData.VEHICLE_ID), null, null);
     }
 
     // ================================================================ 실행 도우미

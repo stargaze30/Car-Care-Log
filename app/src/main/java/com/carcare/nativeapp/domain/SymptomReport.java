@@ -17,7 +17,7 @@ import java.util.function.DoubleFunction;
  *
  * <pre>
  * 증상 리포트                              2026. 11. 29. 작성
- * 차량  샘플 아반떼 · 현대 아반떼 · 2022년식 · 현재 45,800 km
+ * 차량  내 아반떼 · 현대 아반떼 · 2022년식 · 현재 45,800 km
  * [증상] 발생일 · 분류 · 심각도 · 상태 · 당시 주행거리 · 내용
  * [사진] 2열 격자
  * [녹음] 녹음 1 · 0:12 … (파일은 공유할 때 함께 첨부)
@@ -33,7 +33,7 @@ public final class SymptomReport {
     public String title;
     /** 예: "2026. 11. 29. 작성" */
     public String createdLine;
-    /** 예: "샘플 아반떼 · 현대 아반떼 · 2022년식" */
+    /** 예: "내 아반떼 · 현대 아반떼 · 2022년식" */
     public String vehicleLine;
     /** 예: "현재 45,800 km" */
     public String odometerLine;
@@ -47,7 +47,7 @@ public final class SymptomReport {
     public final List<String> previousSymptoms = new ArrayList<>();
     /** 최근 정비 한 줄씩 */
     public final List<String> recentMaintenance = new ArrayList<>();
-    /** 파일 이름에 쓸 짧은 이름. 예: "증상리포트_샘플아반떼_2026-11-22" */
+    /** 파일 이름에 쓸 짧은 이름. 예: "증상리포트_내아반떼_2026-11-22" */
     public String fileBaseName;
 
     /**

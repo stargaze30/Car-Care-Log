@@ -76,7 +76,7 @@ public final class Reminders {
             this.cycleKey = cycleKey;
         }
 
-        /** 알림 제목. 예: "샘플 아반떼 · 엔진오일 및 오일필터" */
+        /** 알림 제목. 예: "내 아반떼 · 엔진오일 및 오일필터" */
         public String title(String vehicleName) {
             return vehicleName + " · " + rule.item;
         }
@@ -84,9 +84,9 @@ public final class Reminders {
         /**
          * 알림 본문.
          * <ul>
-         *   <li>지남: "샘플 아반떼의 엔진오일 교체 주기가 지났어요. 상태를 확인하고 정비를 받아 보세요."</li>
-         *   <li>당일: "샘플 아반떼의 엔진오일 교체 주기에 도달했어요. 상태를 확인하고 정비 일정을 잡아 보세요."</li>
-         *   <li>며칠 전: "샘플 아반떼의 엔진오일 교체 주기가 7일 남았어요 (12월 10일 예상 · 기간 기준).
+         *   <li>지남: "내 아반떼의 엔진오일 교체 주기가 지났어요. 상태를 확인하고 정비를 받아 보세요."</li>
+         *   <li>당일: "내 아반떼의 엔진오일 교체 주기에 도달했어요. 상태를 확인하고 정비 일정을 잡아 보세요."</li>
+         *   <li>며칠 전: "내 아반떼의 엔진오일 교체 주기가 7일 남았어요 (12월 10일 예상 · 기간 기준).
          *       상태를 확인하고 정비 일정을 잡아 보세요."</li>
          * </ul>
          */
@@ -110,11 +110,9 @@ public final class Reminders {
         }
     }
 
-    /**
-     * 오늘 보내야 할 교체 알림. force면 "이번 주기에 이미 보냄"을 무시합니다(개발용 확인 버튼).
-     */
+    /** 오늘 보내야 할 교체 알림. 같은 주기에 이미 보낸 알림은 빼고. */
     public static List<DueReminder> dueReminders(Vehicle vehicle, List<Entry> entries, List<Rule> rules,
-                                                 LocalDate today, boolean force) {
+                                                 LocalDate today) {
         List<DueReminder> result = new ArrayList<>();
         for (DueCalculator.Due due : DueCalculator.calculate(vehicle, entries, rules, today)) {
             Rule rule = due.rule;
@@ -124,16 +122,16 @@ public final class Reminders {
             if (ChronoUnit.DAYS.between(today, expected) > rule.remindDays) continue;
             // 주기(마지막 정비)와 알림 설정이 같으면 한 번만. 설정을 바꾸면 새로 알릴 수 있습니다.
             String cycleKey = due.lastService.id + "@" + rule.remindDays;
-            if (!force && cycleKey.equals(rule.remindedKey)) continue;
+            if (cycleKey.equals(rule.remindedKey)) continue;
             result.add(new DueReminder(rule, due, expected, cycleKey));
         }
         return result;
     }
 
     /** 지금 주행거리를 물어볼지. 설정이 켜져 있고, 기록이 오래됐고, 최근 14일 안에 묻지 않았을 때. */
-    public static boolean shouldAskOdometer(Preferences prefs, List<Entry> entries, LocalDate today, boolean force) {
+    public static boolean shouldAskOdometer(Preferences prefs, List<Entry> entries, LocalDate today) {
         if (!prefs.odometerReminder || !DrivingPace.isStale(entries, today)) return false;
-        if (force || prefs.odometerPromptedOn.isEmpty()) return true;
+        if (prefs.odometerPromptedOn.isEmpty()) return true;
         try {
             return ChronoUnit.DAYS.between(LocalDate.parse(prefs.odometerPromptedOn), today) >= ODOMETER_PROMPT_GAP_DAYS;
         } catch (RuntimeException e) {

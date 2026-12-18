@@ -29,8 +29,6 @@ android {
     buildFeatures {
         // XML 레이아웃마다 Binding 클래스가 생겨 findViewById 없이 화면 요소를 쓸 수 있습니다.
         viewBinding = true
-        // BuildConfig.DEBUG: 개발용 샘플 데이터 카드를 디버그 빌드에서만 보이게 합니다.
-        buildConfig = true
     }
 }
 

@@ -30,7 +30,7 @@ public class RemindersTest {
 
     private List<Reminders.DueReminder> check(Rule rule, String today) {
         return Reminders.dueReminders(TestData.vehicle(11800), entries, Collections.singletonList(rule),
-                LocalDate.parse(today), false);
+                LocalDate.parse(today));
     }
 
     @Test
@@ -112,11 +112,12 @@ public class RemindersTest {
     public void odometerPrompt_respectsSettingAndGap() {
         Preferences prefs = new Preferences();
         LocalDate today = LocalDate.parse("2026-04-15"); // 마지막 기록 3월 2일 → 44일
-        assertTrue(Reminders.shouldAskOdometer(prefs, entries, today, false));
+        assertTrue(Reminders.shouldAskOdometer(prefs, entries, today));
         prefs.odometerPromptedOn = "2026-04-05"; // 10일 전에 물어봄
-        assertFalse(Reminders.shouldAskOdometer(prefs, entries, today, false));
-        assertTrue(Reminders.shouldAskOdometer(prefs, entries, today, true));
+        assertFalse(Reminders.shouldAskOdometer(prefs, entries, today));
+        prefs.odometerPromptedOn = "2026-04-01"; // 14일 지남
+        assertTrue(Reminders.shouldAskOdometer(prefs, entries, today));
         prefs.odometerReminder = false;
-        assertFalse(Reminders.shouldAskOdometer(prefs, entries, today, true));
+        assertFalse(Reminders.shouldAskOdometer(prefs, entries, today));
     }
 }

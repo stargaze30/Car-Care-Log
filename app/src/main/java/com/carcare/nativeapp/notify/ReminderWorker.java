@@ -2,7 +2,6 @@ package com.carcare.nativeapp.notify;
 
 import android.content.Context;
 import androidx.annotation.NonNull;
-import androidx.work.Data;
 import androidx.work.OneTimeWorkRequest;
 import androidx.work.WorkManager;
 import androidx.work.Worker;
@@ -25,8 +24,6 @@ import java.util.List;
  * 무엇을 보낼지는 domain/Reminders, 알림 모양은 Notifications.
  */
 public class ReminderWorker extends Worker {
-    private static final String KEY_FORCE = "force";
-
     public ReminderWorker(@NonNull Context context, @NonNull WorkerParameters params) {
         super(context, params);
     }
@@ -36,19 +33,10 @@ public class ReminderWorker extends Worker {
         WorkManager.getInstance(context).enqueue(new OneTimeWorkRequest.Builder(ReminderWorker.class).build());
     }
 
-    /** ⚠️ 개발용: 지금 바로 확인. "이번 주기에 이미 보냄"·"14일에 한 번"을 무시합니다. */
-    public static void runNow(Context context) {
-        OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(ReminderWorker.class)
-                .setInputData(new Data.Builder().putBoolean(KEY_FORCE, true).build())
-                .build();
-        WorkManager.getInstance(context).enqueue(request);
-    }
-
     @NonNull
     @Override
     public Result doWork() {
         Context context = getApplicationContext();
-        boolean force = getInputData().getBoolean(KEY_FORCE, false);
         LocalDate today = LocalDate.now();
         Notifications.ensureChannels(context);
 
@@ -60,13 +48,13 @@ public class ReminderWorker extends Worker {
             boolean askedOdometer = false;
             for (Vehicle vehicle : dao.vehicles()) {
                 List<Entry> entries = dao.entries(vehicle.id);
-                for (Reminders.DueReminder reminder : Reminders.dueReminders(vehicle, entries, dao.rules(vehicle.id), today, force)) {
+                for (Reminders.DueReminder reminder : Reminders.dueReminders(vehicle, entries, dao.rules(vehicle.id), today)) {
                     if (Notifications.showDue(context, vehicle, reminder, today)) {
                         reminder.rule.remindedKey = reminder.cycleKey; // 이번 주기엔 다시 보내지 않음
                         dao.saveRule(reminder.rule);
                     }
                 }
-                if (Reminders.shouldAskOdometer(prefs, entries, today, force)
+                if (Reminders.shouldAskOdometer(prefs, entries, today)
                         && Notifications.showOdometer(context, vehicle, DrivingPace.estimate(entries),
                         DrivingPace.lastReadingDate(entries), today)) {
                     askedOdometer = true;
@@ -78,7 +66,7 @@ public class ReminderWorker extends Worker {
             }
         });
         CarWidget.updateFromDatabase(context); // 날짜가 바뀌어 남은 일수·예상일도 바뀜
-        if (!force) ReminderScheduler.scheduleFromSettings(context); // 내일 같은 시각
+        ReminderScheduler.scheduleFromSettings(context); // 내일 같은 시각
         return Result.success();
     }
 }

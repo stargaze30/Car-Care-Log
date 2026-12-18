@@ -8,7 +8,6 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
-import com.carcare.nativeapp.BuildConfig;
 import com.carcare.nativeapp.R;
 import com.carcare.nativeapp.data.GarageSnapshot;
 import com.carcare.nativeapp.databinding.FragmentSettingsBinding;
@@ -16,7 +15,6 @@ import com.carcare.nativeapp.domain.Catalog;
 import com.carcare.nativeapp.domain.Ids;
 import com.carcare.nativeapp.domain.Reminders;
 import com.carcare.nativeapp.notify.Notifications;
-import com.carcare.nativeapp.notify.ReminderWorker;
 import com.carcare.nativeapp.ui.common.BackupPrompts;
 import com.carcare.nativeapp.ui.common.GarageFragment;
 import com.carcare.nativeapp.ui.common.Ui;
@@ -64,16 +62,6 @@ public class SettingsFragment extends GarageFragment {
         b.openNotificationSettings.setOnClickListener(v -> startActivity(
                 new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                         .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName())));
-
-        // ⚠️ 개발용 샘플 데이터 (디버그 빌드에서만). 제출 전에 이 블록과 레이아웃의 devCard를 지우세요.
-        Ui.visible(b.devCard, BuildConfig.DEBUG);
-        b.fillSample.setOnClickListener(v -> viewModel.fillSampleData());
-        b.removeSample.setOnClickListener(v -> viewModel.removeSampleData());
-        b.checkRemindersNow.setOnClickListener(v -> {
-            Notifications.requestPermissionIfNeeded(requireActivity());
-            ReminderWorker.runNow(requireContext());
-            Toast.makeText(requireContext(), "알림 조건을 확인했어요.", Toast.LENGTH_SHORT).show();
-        });
     }
 
     @Override
